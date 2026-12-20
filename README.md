@@ -7,32 +7,65 @@ Questions are answered by a LangGraph agent that grades, rewrites and cites its 
 
 See [docs/design.md](docs/design.md) for the design and the reasoning behind it.
 
-## Setup
+## Install and connect an MCP client
 
-```powershell
+The server is published on PyPI, so no clone is needed. You only need
+[uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com) (chat and embedding models):
+
+```bash
 ollama pull qwen3:8b     # chat model (KB_CHAT_MODEL)
 ollama pull bge-m3       # embedding model (KB_EMBEDDING_MODEL)
-docker compose up -d qdrant
-uv sync                  # add --extra rerank, --extra docling, --extra graph, --extra eval as needed
-copy .env.example .env   # then adjust
 ```
 
-## Connect an MCP client
+Add this to your client's `mcp.json` (see [examples/mcp.json](examples/mcp.json) for more variants):
 
 ```json
 {
   "mcpServers": {
     "knowledge-base": {
-      "command": "uv",
-      "args": ["run", "--directory", "C:/path/to/knowledge-base", "knowledge-base-mcp-server"]
+      "command": "uvx",
+      "args": ["knowledge-base-mcp-server"]
     }
   }
 }
 ```
 
-Or run everything in Docker with `KB_TRANSPORT=http`: `docker compose up -d` (add
-`--profile graph` for Neo4j). The server then listens on port 8000.
+The first start downloads the dependencies and can take a few minutes; run
+`uvx knowledge-base-mcp-server` once in a terminal to warm the cache. Add extras with
+`"args": ["--from", "knowledge-base-mcp-server[rerank]", "knowledge-base-mcp-server"]`
+(`rerank`, `docling`, `graph`, `eval`, or `all`).
 
+## Where data lives
+
+Everything is local by default and needs no extra services:
+
+| Piece | Default | Override |
+| --- | --- | --- |
+| Embeddings and chat | Ollama at `http://localhost:11434` | `KB_OLLAMA_BASE_URL` |
+| Vector store | Embedded Qdrant in `~/.knowledge-base-mcp-server/qdrant` | `KB_QDRANT_URL` (+ `KB_QDRANT_API_KEY`) for a Qdrant server or Qdrant Cloud |
+| Registry (documents, jobs, tag aliases) | SQLite in `~/.knowledge-base-mcp-server` | `KB_DATA_DIR` |
+
+The embedded store is used by one process at a time. If several clients should share one
+knowledge base, run a single server (Docker below) or point `KB_QDRANT_URL` at a Qdrant server.
+A cloud Qdrant only holds the vectors: the registry stays on the device that ingested, so use one
+server instance (or one device) for ingestion.
+
+## Docker
+
+```bash
+docker compose up -d        # server on http://localhost:8000/mcp plus a Qdrant container
+docker compose --profile graph up -d   # also Neo4j for the concept graph
+```
+
+Then connect with `{"url": "http://localhost:8000/mcp"}`. Put sources to ingest in `./inbox`.
+
+## Development
+
+```powershell
+uv sync                  # add --extra rerank, --extra docling, --extra graph, --extra eval as needed
+copy .env.example .env   # then adjust
+uv run knowledge-base-mcp-server
+```
 ## Domain-agnostic by design
 
 Nothing is preconfigured for a particular subject. `domains` are optional labels you choose at `ingest` time and can later filter on in `search`, `ask` and `list_documents`; leaving them empty searches everything. To let the query analyzer infer domains from a question, list them in `KB_DOMAINS='["cooking", "project-x"]'`. Abbreviations and synonyms in tags are normalized through aliases you add with `add_tag_alias` (none are built in).

@@ -1,0 +1,20 @@
+﻿{
+  "mcpServers": {
+    "knowledge-base": {
+      "command": "uvx",
+      "args": ["knowledge-base-mcp-server"]
+    },
+    "knowledge-base-cloud": {
+      "command": "uvx",
+      "args": ["knowledge-base-mcp-server"],
+      "env": {
+        "KB_QDRANT_URL": "https://YOUR-CLUSTER.cloud.qdrant.io:6333",
+        "KB_QDRANT_API_KEY": "YOUR-QDRANT-API-KEY",
+        "KB_OLLAMA_BASE_URL": "http://localhost:11434"
+      }
+    },
+    "knowledge-base-docker": {
+      "url": "http://localhost:8000/mcp"
+    }
+  }
+}
