@@ -8,7 +8,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from knowledge_base.ingestion.tags import SEED_ALIASES
 from knowledge_base.models import JobStatus
 
 _SCHEMA = """
@@ -80,10 +79,6 @@ class Registry:
         with self._lock:
             self._conn.execute("PRAGMA journal_mode=WAL")
             self._conn.executescript(_SCHEMA)
-            self._conn.executemany(
-                "INSERT OR IGNORE INTO tag_aliases(alias, canonical) VALUES (?, ?)",
-                SEED_ALIASES.items(),
-            )
             self._conn.commit()
 
     def close(self) -> None:

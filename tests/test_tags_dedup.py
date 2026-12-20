@@ -1,9 +1,12 @@
 from knowledge_base.ingestion.dedup import NearDuplicateIndex, from_bytes, minhash, to_bytes
 from knowledge_base.ingestion.tags import canonicalize, normalize_tag, tags_search_text
 
+ALIASES = {"sgd": "stochastic gradient descent"}
+
 
 def test_normalize_tag():
-    assert normalize_tag("SGD") == "stochastic gradient descent"
+    assert normalize_tag("SGD", ALIASES) == "stochastic gradient descent"
+    assert normalize_tag("SGD") == "sgd"
     assert normalize_tag("Neural Networks") == "neural network"
     assert normalize_tag("  loss ") == "loss"
     assert normalize_tag("bias") == "bias"
@@ -12,12 +15,14 @@ def test_normalize_tag():
 
 
 def test_canonicalize_dedups_and_limits():
-    tags = canonicalize(["Adam", "adam", "SGD", "stochastic gradient descent", "x"], limit=5)
+    tags = canonicalize(
+        ["Adam", "adam", "SGD", "stochastic gradient descent", "x"], ALIASES, limit=5
+    )
     assert tags == ["adam", "stochastic gradient descent"]
 
 
 def test_tags_search_text_includes_aliases():
-    text = tags_search_text(["stochastic gradient descent"])
+    text = tags_search_text(["stochastic gradient descent"], ALIASES)
     assert "sgd" in text
 
 

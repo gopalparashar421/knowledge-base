@@ -33,7 +33,7 @@ async def test_llm_enrichment_is_normalized_and_cached(registry):
             )
         }
     )
-    enricher = Enricher(llm=llm, cache=registry)
+    enricher = Enricher(llm=llm, cache=registry, aliases={"sgd": "stochastic gradient descent"})
     chunk = _chunk()
     fallbacks = await enricher.enrich([chunk], user_tags=["Optimizers"])
     assert fallbacks == []

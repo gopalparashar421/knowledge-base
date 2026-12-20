@@ -1,48 +1,8 @@
 """Tag normalization into a controlled vocabulary: canonical lowercase singular forms, with
-abbreviations mapped to their expansion."""
+user-defined aliases (abbreviations, synonyms) mapped to their canonical form."""
 
 import re
 from collections.abc import Iterable, Mapping
-
-SEED_ALIASES: dict[str, str] = {
-    "ml": "machine learning",
-    "dl": "deep learning",
-    "rl": "reinforcement learning",
-    "nlp": "natural language processing",
-    "llm": "large language model",
-    "sgd": "stochastic gradient descent",
-    "gd": "gradient descent",
-    "lr": "learning rate",
-    "mle": "maximum likelihood estimation",
-    "kl divergence": "kullback-leibler divergence",
-    "pca": "principal component analysis",
-    "svm": "support vector machine",
-    "cnn": "convolutional neural network",
-    "rnn": "recurrent neural network",
-    "lstm": "long short-term memory",
-    "gru": "gated recurrent unit",
-    "mlp": "multilayer perceptron",
-    "relu": "rectified linear unit",
-    "bn": "batch normalization",
-    "vae": "variational autoencoder",
-    "gan": "generative adversarial network",
-    "lbfgs": "l-bfgs",
-    "admm": "alternating direction method of multipliers",
-    "lp": "linear programming",
-    "qp": "quadratic programming",
-    "iv": "implied volatility",
-    "vol": "volatility",
-    "pnl": "profit and loss",
-    "oi": "open interest",
-    "vwap": "volume weighted average price",
-    "twap": "time weighted average price",
-    "ohlc": "open high low close",
-    "ohlcv": "open high low close volume",
-    "bbo": "best bid and offer",
-    "gbm": "geometric brownian motion",
-    "cvar": "conditional value at risk",
-    "ws": "websocket",
-}
 
 _KEEP_S_ENDINGS = ("ss", "us", "is", "as", "os", "ics", "sis")
 _PUNCT = re.compile(r"[^\w\s\-+.#/]")
@@ -59,7 +19,7 @@ def _singular(word: str) -> str:
 
 
 def normalize_tag(tag: str, aliases: Mapping[str, str] | None = None) -> str:
-    aliases = SEED_ALIASES if aliases is None else aliases
+    aliases = aliases or {}
     text = tag.strip().lower().replace("_", " ")
     text = _PUNCT.sub(" ", text)
     text = " ".join(text.split()).strip(" .-/")
@@ -87,7 +47,7 @@ def canonicalize(
 def tags_search_text(tags: Iterable[str], aliases: Mapping[str, str] | None = None) -> str:
     """Text for the tag BM25 vector: canonical tags plus every alias that maps to them, so a
     query using either form matches."""
-    aliases = SEED_ALIASES if aliases is None else aliases
+    aliases = aliases or {}
     reverse: dict[str, list[str]] = {}
     for alias, canonical in aliases.items():
         reverse.setdefault(canonical, []).append(alias)
