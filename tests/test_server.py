@@ -3,13 +3,13 @@ from fakes import FakeLLM
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
 
-from knowledge_base.config import Settings
-from knowledge_base.jobs import JobRunner
-from knowledge_base.retrieval import prompts as P
-from knowledge_base.retrieval.graph import RetrievalAgent
-from knowledge_base.retrieval.retriever import HybridRetriever
-from knowledge_base.server import create_server
-from knowledge_base.services import Services
+from knowledge_base_mcp_server.config import Settings
+from knowledge_base_mcp_server.jobs import JobRunner
+from knowledge_base_mcp_server.retrieval import prompts as P
+from knowledge_base_mcp_server.retrieval.graph import RetrievalAgent
+from knowledge_base_mcp_server.retrieval.retriever import HybridRetriever
+from knowledge_base_mcp_server.server import create_server
+from knowledge_base_mcp_server.services import Services
 
 
 def _llm():

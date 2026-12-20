@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from knowledge_base.models import JobStatus
+from knowledge_base_mcp_server.models import JobStatus
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (

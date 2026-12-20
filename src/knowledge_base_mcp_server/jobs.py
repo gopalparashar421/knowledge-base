@@ -1,9 +1,9 @@
 import asyncio
 import logging
 
-from knowledge_base.ingestion.pipeline import IngestionPipeline
-from knowledge_base.models import DocumentStatus, JobStatus
-from knowledge_base.storage.registry import Registry
+from knowledge_base_mcp_server.ingestion.pipeline import IngestionPipeline
+from knowledge_base_mcp_server.models import DocumentStatus, JobStatus
+from knowledge_base_mcp_server.storage.registry import Registry
 
 log = logging.getLogger(__name__)
 

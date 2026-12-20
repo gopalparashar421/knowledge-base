@@ -1,7 +1,7 @@
 """Retrieval ablations and answer metrics over a golden question set.
 
-knowledge-base-eval eval/golden.jsonl --k 10
-knowledge-base-eval eval/golden.jsonl --configs hybrid,hybrid_rerank --answers
+knowledge-base-mcp-server-eval eval/golden.jsonl --k 10
+knowledge-base-mcp-server-eval eval/golden.jsonl --configs hybrid,hybrid_rerank --answers
 """
 
 import argparse
@@ -15,8 +15,8 @@ from pathlib import Path
 from statistics import mean
 from typing import Any
 
-from knowledge_base.config import Settings, get_settings
-from knowledge_base.eval.metrics import (
+from knowledge_base_mcp_server.config import Settings, get_settings
+from knowledge_base_mcp_server.eval.metrics import (
     GoldenItem,
     load_golden,
     ndcg_at_k,
@@ -24,9 +24,9 @@ from knowledge_base.eval.metrics import (
     reciprocal_rank,
     relevance,
 )
-from knowledge_base.ingestion.enrichment import yake_keywords
-from knowledge_base.services import Services, build_services
-from knowledge_base.storage.qdrant_store import ALL_BRANCHES, BM25_TEXT, DENSE
+from knowledge_base_mcp_server.ingestion.enrichment import yake_keywords
+from knowledge_base_mcp_server.services import Services, build_services
+from knowledge_base_mcp_server.storage.qdrant_store import ALL_BRANCHES, BM25_TEXT, DENSE
 
 log = logging.getLogger(__name__)
 

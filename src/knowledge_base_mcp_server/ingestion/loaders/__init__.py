@@ -1,12 +1,12 @@
 from pathlib import Path
 
-from knowledge_base.ingestion.loaders.markitdown_loader import (
+from knowledge_base_mcp_server.ingestion.loaders.markitdown_loader import (
     SUPPORTED_SUFFIXES,
     load_with_markitdown,
 )
-from knowledge_base.ingestion.loaders.pdf_loader import load_pdf
-from knowledge_base.ingestion.loaders.youtube_loader import is_youtube_url, load_youtube
-from knowledge_base.models import LoadedDocument
+from knowledge_base_mcp_server.ingestion.loaders.pdf_loader import load_pdf
+from knowledge_base_mcp_server.ingestion.loaders.youtube_loader import is_youtube_url, load_youtube
+from knowledge_base_mcp_server.models import LoadedDocument
 
 SUPPORTED_FILE_SUFFIXES = SUPPORTED_SUFFIXES | {".pdf"}
 

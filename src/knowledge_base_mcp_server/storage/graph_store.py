@@ -11,9 +11,9 @@ from collections.abc import Mapping
 
 from neo4j import AsyncGraphDatabase
 
-from knowledge_base.ingestion.tags import canonicalize
-from knowledge_base.models import Chunk
-from knowledge_base.storage.qdrant_store import QdrantStore
+from knowledge_base_mcp_server.ingestion.tags import canonicalize
+from knowledge_base_mcp_server.models import Chunk
+from knowledge_base_mcp_server.storage.qdrant_store import QdrantStore
 
 log = logging.getLogger(__name__)
 

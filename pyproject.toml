@@ -1,5 +1,5 @@
 [project]
-name = "knowledge-base"
+name = "knowledge-base-mcp-server"
 version = "0.1.0"
 description = "Local-first knowledge base MCP server: structure-aware ingestion and hybrid retrieval with Ollama, Qdrant and LangGraph"
 readme = "README.md"
@@ -28,8 +28,8 @@ dependencies = [
 ]
 
 [project.scripts]
-knowledge-base = "knowledge_base:main"
-knowledge-base-eval = "knowledge_base.eval.run:main"
+knowledge-base-mcp-server = "knowledge_base_mcp_server:main"
+knowledge-base-mcp-server-eval = "knowledge_base_mcp_server.eval.run:main"
 
 [project.optional-dependencies]
 graph = [
@@ -42,7 +42,7 @@ docling = [
     "docling>=2.159.1",
 ]
 all = [
-    "knowledge-base[graph,rerank,docling]",
+    "knowledge-base-mcp-server[graph,rerank,docling]",
 ]
 eval = [
     "ragas>=0.4.4",

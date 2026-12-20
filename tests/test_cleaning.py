@@ -1,4 +1,4 @@
-from knowledge_base.ingestion.cleaning import (
+from knowledge_base_mcp_server.ingestion.cleaning import (
     alpha_ratio,
     clean_pages,
     clean_transcript_text,
@@ -8,7 +8,7 @@ from knowledge_base.ingestion.cleaning import (
     remove_repeated_edge_lines,
     to_embed_body,
 )
-from knowledge_base.models import Page, TranscriptSegment
+from knowledge_base_mcp_server.models import Page, TranscriptSegment
 
 
 def test_running_headers_and_footers_removed():

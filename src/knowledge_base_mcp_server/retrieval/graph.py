@@ -9,9 +9,9 @@ from typing import Literal, Protocol, TypedDict
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.graph import END, START, StateGraph
 
-from knowledge_base.models import AnswerPayload, AnswerTrace, Chunk, Citation, SearchHit
-from knowledge_base.retrieval import prompts as P
-from knowledge_base.retrieval.retriever import HybridRetriever
+from knowledge_base_mcp_server.models import AnswerPayload, AnswerTrace, Chunk, Citation, SearchHit
+from knowledge_base_mcp_server.retrieval import prompts as P
+from knowledge_base_mcp_server.retrieval.retriever import HybridRetriever
 
 log = logging.getLogger(__name__)
 

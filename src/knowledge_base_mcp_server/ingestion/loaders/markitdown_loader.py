@@ -2,7 +2,7 @@ import re
 from datetime import UTC, datetime
 from pathlib import Path
 
-from knowledge_base.models import DocumentFormat, LoadedDocument, Page
+from knowledge_base_mcp_server.models import DocumentFormat, LoadedDocument, Page
 
 _SLIDE_MARKER = re.compile(r"^<!-- Slide number: (\d+) -->\s*$", re.MULTILINE)
 _FIRST_HEADING = re.compile(r"^#{1,3}\s+(.+?)\s*#*\s*$", re.MULTILINE)

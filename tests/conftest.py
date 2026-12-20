@@ -2,11 +2,11 @@ import pytest
 from langchain_core.embeddings import DeterministicFakeEmbedding
 from qdrant_client import AsyncQdrantClient
 
-from knowledge_base.ingestion.chunking import StructureChunker
-from knowledge_base.ingestion.enrichment import Enricher
-from knowledge_base.ingestion.pipeline import IngestionPipeline
-from knowledge_base.storage.qdrant_store import QdrantStore, SparseEncoder
-from knowledge_base.storage.registry import Registry
+from knowledge_base_mcp_server.ingestion.chunking import StructureChunker
+from knowledge_base_mcp_server.ingestion.enrichment import Enricher
+from knowledge_base_mcp_server.ingestion.pipeline import IngestionPipeline
+from knowledge_base_mcp_server.storage.qdrant_store import QdrantStore, SparseEncoder
+from knowledge_base_mcp_server.storage.registry import Registry
 
 DIM = 32
 

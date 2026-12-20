@@ -4,17 +4,17 @@ from typing import Any
 
 from qdrant_client import AsyncQdrantClient
 
-from knowledge_base import llm as llm_factory
-from knowledge_base.config import Settings
-from knowledge_base.ingestion.chunking import StructureChunker
-from knowledge_base.ingestion.enrichment import Enricher
-from knowledge_base.ingestion.pipeline import IngestionPipeline
-from knowledge_base.jobs import JobRunner
-from knowledge_base.retrieval.graph import RetrievalAgent
-from knowledge_base.retrieval.rerank import build_reranker
-from knowledge_base.retrieval.retriever import HybridRetriever
-from knowledge_base.storage.qdrant_store import QdrantStore, SparseEncoder
-from knowledge_base.storage.registry import Registry
+from knowledge_base_mcp_server import llm as llm_factory
+from knowledge_base_mcp_server.config import Settings
+from knowledge_base_mcp_server.ingestion.chunking import StructureChunker
+from knowledge_base_mcp_server.ingestion.enrichment import Enricher
+from knowledge_base_mcp_server.ingestion.pipeline import IngestionPipeline
+from knowledge_base_mcp_server.jobs import JobRunner
+from knowledge_base_mcp_server.retrieval.graph import RetrievalAgent
+from knowledge_base_mcp_server.retrieval.rerank import build_reranker
+from knowledge_base_mcp_server.retrieval.retriever import HybridRetriever
+from knowledge_base_mcp_server.storage.qdrant_store import QdrantStore, SparseEncoder
+from knowledge_base_mcp_server.storage.registry import Registry
 
 log = logging.getLogger(__name__)
 
@@ -54,7 +54,7 @@ async def build_services(settings: Settings) -> Services:
 
     graph = None
     if settings.graph_enabled:
-        from knowledge_base.storage.graph_store import Neo4jGraphStore
+        from knowledge_base_mcp_server.storage.graph_store import Neo4jGraphStore
 
         graph = Neo4jGraphStore(
             settings.neo4j_uri, settings.neo4j_user, settings.neo4j_password, registry.aliases

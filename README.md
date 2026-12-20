@@ -1,4 +1,4 @@
-# knowledge-base
+# knowledge-base-mcp-server
 
 A personal knowledge base exposed as a FastMCP server. Documents (PDF, Word, PowerPoint, Excel,
 Markdown, HTML) and YouTube lectures are converted to Markdown, chunked along their structure,
@@ -24,7 +24,7 @@ copy .env.example .env   # then adjust
   "mcpServers": {
     "knowledge-base": {
       "command": "uv",
-      "args": ["run", "--directory", "C:/path/to/knowledge-base", "knowledge-base"]
+      "args": ["run", "--directory", "C:/path/to/knowledge-base", "knowledge-base-mcp-server"]
     }
   }
 }
@@ -56,7 +56,7 @@ Copy `eval/golden.example.jsonl` to `eval/golden.jsonl`, replace it with real qu
 corpus, then compare retrieval configurations (and optionally RAGAS answer metrics):
 
 ```powershell
-uv run knowledge-base-eval eval/golden.jsonl --answers
+uv run knowledge-base-mcp-server-eval eval/golden.jsonl --answers
 ```
 
 The report recommends whether the reranker and the concept graph earn their cost.

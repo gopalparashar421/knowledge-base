@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator, Sequence
 from qdrant_client import AsyncQdrantClient
 from qdrant_client import models as qm
 
-from knowledge_base.models import Chunk, ChunkType, SearchHit
+from knowledge_base_mcp_server.models import Chunk, ChunkType, SearchHit
 
 log = logging.getLogger(__name__)
 

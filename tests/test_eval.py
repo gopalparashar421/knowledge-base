@@ -4,8 +4,8 @@ from pathlib import Path
 import pytest
 from tests_support import chunk
 
-from knowledge_base.config import Settings
-from knowledge_base.eval.metrics import (
+from knowledge_base_mcp_server.config import Settings
+from knowledge_base_mcp_server.eval.metrics import (
     ExpectedRef,
     GoldenItem,
     load_golden,
@@ -14,11 +14,11 @@ from knowledge_base.eval.metrics import (
     reciprocal_rank,
     relevance,
 )
-from knowledge_base.eval.run import evaluate_retrieval, format_table, ship_decisions
-from knowledge_base.jobs import JobRunner
-from knowledge_base.retrieval.graph import RetrievalAgent
-from knowledge_base.retrieval.retriever import HybridRetriever
-from knowledge_base.services import Services
+from knowledge_base_mcp_server.eval.run import evaluate_retrieval, format_table, ship_decisions
+from knowledge_base_mcp_server.jobs import JobRunner
+from knowledge_base_mcp_server.retrieval.graph import RetrievalAgent
+from knowledge_base_mcp_server.retrieval.retriever import HybridRetriever
+from knowledge_base_mcp_server.services import Services
 
 
 def test_expected_ref_matching():

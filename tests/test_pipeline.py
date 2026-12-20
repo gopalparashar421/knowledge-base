@@ -1,5 +1,5 @@
-from knowledge_base.models import DocumentStatus
-from knowledge_base.storage.qdrant_store import BM25_TAGS, BM25_TEXT, build_filter
+from knowledge_base_mcp_server.models import DocumentStatus
+from knowledge_base_mcp_server.storage.qdrant_store import BM25_TAGS, BM25_TEXT, build_filter
 
 PARA = (
     "The Delta Exchange REST API authenticates requests with an api-key header and an HMAC "

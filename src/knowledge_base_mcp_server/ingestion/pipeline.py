@@ -9,15 +9,20 @@ from typing import Any, Protocol, TypedDict
 from langchain_core.embeddings import Embeddings
 from langgraph.graph import END, START, StateGraph
 
-from knowledge_base.ingestion.chunking import StructureChunker, make_doc_id
-from knowledge_base.ingestion.cleaning import clean_pages
-from knowledge_base.ingestion.dedup import NearDuplicateIndex, from_bytes, minhash, to_bytes
-from knowledge_base.ingestion.enrichment import Enricher
-from knowledge_base.ingestion.loaders import load_source
-from knowledge_base.ingestion.tags import tags_search_text
-from knowledge_base.models import Chunk, DocumentStatus, LoadedDocument
-from knowledge_base.storage.qdrant_store import QdrantStore, SparseEncoder
-from knowledge_base.storage.registry import Registry
+from knowledge_base_mcp_server.ingestion.chunking import StructureChunker, make_doc_id
+from knowledge_base_mcp_server.ingestion.cleaning import clean_pages
+from knowledge_base_mcp_server.ingestion.dedup import (
+    NearDuplicateIndex,
+    from_bytes,
+    minhash,
+    to_bytes,
+)
+from knowledge_base_mcp_server.ingestion.enrichment import Enricher
+from knowledge_base_mcp_server.ingestion.loaders import load_source
+from knowledge_base_mcp_server.ingestion.tags import tags_search_text
+from knowledge_base_mcp_server.models import Chunk, DocumentStatus, LoadedDocument
+from knowledge_base_mcp_server.storage.qdrant_store import QdrantStore, SparseEncoder
+from knowledge_base_mcp_server.storage.registry import Registry
 
 log = logging.getLogger(__name__)
 

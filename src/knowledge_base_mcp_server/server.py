@@ -8,10 +8,10 @@ from fastmcp.exceptions import ToolError
 from fastmcp.server.lifespan import lifespan
 from pydantic import Field
 
-from knowledge_base.config import Settings, get_settings
-from knowledge_base.ingestion.loaders import expand_sources
-from knowledge_base.models import Chunk, SearchHit
-from knowledge_base.services import Services, build_services
+from knowledge_base_mcp_server.config import Settings, get_settings
+from knowledge_base_mcp_server.ingestion.loaders import expand_sources
+from knowledge_base_mcp_server.models import Chunk, SearchHit
+from knowledge_base_mcp_server.services import Services, build_services
 
 log = logging.getLogger(__name__)
 

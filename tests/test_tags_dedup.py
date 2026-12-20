@@ -1,5 +1,10 @@
-from knowledge_base.ingestion.dedup import NearDuplicateIndex, from_bytes, minhash, to_bytes
-from knowledge_base.ingestion.tags import canonicalize, normalize_tag, tags_search_text
+from knowledge_base_mcp_server.ingestion.dedup import (
+    NearDuplicateIndex,
+    from_bytes,
+    minhash,
+    to_bytes,
+)
+from knowledge_base_mcp_server.ingestion.tags import canonicalize, normalize_tag, tags_search_text
 
 ALIASES = {"sgd": "stochastic gradient descent"}
 

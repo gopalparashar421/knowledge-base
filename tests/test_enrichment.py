@@ -1,7 +1,7 @@
 from fakes import FakeLLM
 
-from knowledge_base.ingestion.enrichment import Enricher
-from knowledge_base.models import Chunk, ChunkEnrichment, ChunkType
+from knowledge_base_mcp_server.ingestion.enrichment import Enricher
+from knowledge_base_mcp_server.models import Chunk, ChunkEnrichment, ChunkType
 
 
 def _chunk(ctype=ChunkType.SECTION, text="Adam combines momentum with RMSProp scaling."):

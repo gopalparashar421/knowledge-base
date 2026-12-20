@@ -1,8 +1,11 @@
 import pymupdf
 import pytest
 
-from knowledge_base.ingestion.loaders import expand_sources, load_source
-from knowledge_base.ingestion.loaders.youtube_loader import parse_chapters, video_id_from_url
+from knowledge_base_mcp_server.ingestion.loaders import expand_sources, load_source
+from knowledge_base_mcp_server.ingestion.loaders.youtube_loader import (
+    parse_chapters,
+    video_id_from_url,
+)
 
 
 def _make_pdf(path, pages: int = 2):

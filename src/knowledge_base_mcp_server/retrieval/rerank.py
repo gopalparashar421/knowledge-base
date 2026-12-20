@@ -5,7 +5,7 @@ from typing import Protocol
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
-from knowledge_base.models import SearchHit
+from knowledge_base_mcp_server.models import SearchHit
 
 log = logging.getLogger(__name__)
 

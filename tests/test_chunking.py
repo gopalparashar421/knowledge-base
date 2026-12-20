@@ -1,12 +1,18 @@
 import numpy as np
 
-from knowledge_base.ingestion.chunking import (
+from knowledge_base_mcp_server.ingestion.chunking import (
     StructureChunker,
     make_doc_id,
     parse_blocks,
     semantic_split,
 )
-from knowledge_base.models import Chapter, ChunkType, LoadedDocument, Page, TranscriptSegment
+from knowledge_base_mcp_server.models import (
+    Chapter,
+    ChunkType,
+    LoadedDocument,
+    Page,
+    TranscriptSegment,
+)
 
 FILLER = (
     "Gradient based methods update parameters using first order information about the loss "

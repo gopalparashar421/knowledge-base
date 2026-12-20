@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-from knowledge_base.models import Chunk
+from knowledge_base_mcp_server.models import Chunk
 
 
 class ExpectedRef(BaseModel):

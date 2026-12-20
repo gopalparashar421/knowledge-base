@@ -10,8 +10,8 @@ from typing import Protocol
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from knowledge_base.ingestion.tags import canonicalize
-from knowledge_base.models import Chunk, ChunkEnrichment, ChunkType
+from knowledge_base_mcp_server.ingestion.tags import canonicalize
+from knowledge_base_mcp_server.models import Chunk, ChunkEnrichment, ChunkType
 
 log = logging.getLogger(__name__)
 

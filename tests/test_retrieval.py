@@ -1,10 +1,10 @@
 import pytest
 from fakes import FakeLLM
 
-from knowledge_base.models import SearchHit
-from knowledge_base.retrieval import prompts as P
-from knowledge_base.retrieval.graph import NO_RESULTS, RetrievalAgent
-from knowledge_base.retrieval.retriever import HybridRetriever, rrf_fuse
+from knowledge_base_mcp_server.models import SearchHit
+from knowledge_base_mcp_server.retrieval import prompts as P
+from knowledge_base_mcp_server.retrieval.graph import NO_RESULTS, RetrievalAgent
+from knowledge_base_mcp_server.retrieval.retriever import HybridRetriever, rrf_fuse
 
 DOMAINS = ["delta-exchange-api", "optimization"]
 

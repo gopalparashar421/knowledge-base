@@ -5,7 +5,7 @@ import re
 import unicodedata
 from collections import Counter
 
-from knowledge_base.models import Page, TranscriptSegment
+from knowledge_base_mcp_server.models import Page, TranscriptSegment
 
 _EDGE_LINES = 3
 _REPEAT_FRACTION = 0.5

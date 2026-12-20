@@ -11,14 +11,14 @@ from dataclasses import dataclass, field
 import numpy as np
 from markdown_it import MarkdownIt
 
-from knowledge_base.ingestion.cleaning import (
+from knowledge_base_mcp_server.ingestion.cleaning import (
     alpha_ratio,
     clean_segments,
     estimate_tokens,
     is_back_matter,
     to_embed_body,
 )
-from knowledge_base.models import Chunk, ChunkType, LoadedDocument, TranscriptSegment
+from knowledge_base_mcp_server.models import Chunk, ChunkType, LoadedDocument, TranscriptSegment
 
 SentenceEmbedder = Callable[[list[str]], Sequence[Sequence[float]]]
 

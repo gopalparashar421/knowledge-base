@@ -1,4 +1,4 @@
-from knowledge_base.models import Chunk, ChunkType, SearchHit
+from knowledge_base_mcp_server.models import Chunk, ChunkType, SearchHit
 
 
 def chunk(chunk_id: str, **kw) -> Chunk:

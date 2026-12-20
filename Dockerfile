@@ -36,4 +36,4 @@ ENV PATH="/app/.venv/bin:$PATH"
 
 EXPOSE 8000
 
-CMD ["knowledge-base"]
+CMD ["knowledge-base-mcp-server"]

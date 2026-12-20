@@ -1,6 +1,6 @@
 from langchain_ollama import ChatOllama, OllamaEmbeddings
 
-from knowledge_base.config import Settings
+from knowledge_base_mcp_server.config import Settings
 
 
 def chat_model(settings: Settings, temperature: float | None = None) -> ChatOllama:

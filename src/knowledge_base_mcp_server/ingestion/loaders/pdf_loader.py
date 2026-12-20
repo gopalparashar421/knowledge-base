@@ -3,7 +3,7 @@ import re
 from datetime import UTC, datetime
 from pathlib import Path
 
-from knowledge_base.models import LoadedDocument, Page
+from knowledge_base_mcp_server.models import LoadedDocument, Page
 
 log = logging.getLogger(__name__)
 

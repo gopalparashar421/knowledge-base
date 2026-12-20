@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 
-from knowledge_base.models import Chapter, LoadedDocument, TranscriptSegment
+from knowledge_base_mcp_server.models import Chapter, LoadedDocument, TranscriptSegment
 
 log = logging.getLogger(__name__)
 

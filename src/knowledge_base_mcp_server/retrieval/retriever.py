@@ -4,10 +4,10 @@ from collections.abc import Callable, Mapping, Sequence
 
 from langchain_core.embeddings import Embeddings
 
-from knowledge_base.ingestion.tags import canonicalize, tags_search_text
-from knowledge_base.models import Chunk, SearchHit
-from knowledge_base.retrieval.rerank import Reranker
-from knowledge_base.storage.qdrant_store import (
+from knowledge_base_mcp_server.ingestion.tags import canonicalize, tags_search_text
+from knowledge_base_mcp_server.models import Chunk, SearchHit
+from knowledge_base_mcp_server.retrieval.rerank import Reranker
+from knowledge_base_mcp_server.storage.qdrant_store import (
     ALL_BRANCHES,
     QdrantStore,
     SparseEncoder,

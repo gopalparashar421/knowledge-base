@@ -11,7 +11,7 @@ from tests_support import chunk
 
 pytest.importorskip("neo4j")
 
-from knowledge_base.storage.graph_store import Neo4jGraphStore, chunk_concepts  # noqa: E402
+from knowledge_base_mcp_server.storage.graph_store import Neo4jGraphStore, chunk_concepts  # noqa: E402
 
 URI = os.environ.get("KB_TEST_NEO4J_URI")
 pytestmark = pytest.mark.skipif(not URI, reason="set KB_TEST_NEO4J_URI to a throwaway Neo4j")
