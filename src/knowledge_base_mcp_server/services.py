@@ -39,12 +39,20 @@ class Services:
         self.registry.close()
 
 
+def build_qdrant_client(settings: Settings) -> AsyncQdrantClient:
+    """Remote/cloud Qdrant when KB_QDRANT_URL is set, otherwise an embedded on-disk store."""
+    if settings.qdrant_url:
+        return AsyncQdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key)
+    settings.qdrant_path.mkdir(parents=True, exist_ok=True)
+    return AsyncQdrantClient(path=str(settings.qdrant_path))
+
+
 async def build_services(settings: Settings) -> Services:
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     registry = Registry(settings.registry_path)
     registry.fail_interrupted_jobs()
 
-    qdrant = AsyncQdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key)
+    qdrant = build_qdrant_client(settings)
     store = QdrantStore(qdrant, settings.collection, settings.embedding_dim)
     await store.ensure_collection()
 

@@ -8,7 +8,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="KB_", env_file=".env", extra="ignore")
 
-    data_dir: Path = Path("data")
+    # Registry, job state and the embedded vector store live here unless KB_QDRANT_URL is set.
+    data_dir: Path = Path.home() / ".knowledge-base-mcp-server"
 
     ollama_base_url: str = "http://localhost:11434"
     chat_model: str = "qwen3:8b"
@@ -20,7 +21,9 @@ class Settings(BaseSettings):
     llm_temperature: float = 0.0
     llm_num_ctx: int = 8192
 
-    qdrant_url: str = "http://localhost:6333"
+    # Unset: use an embedded, on-disk Qdrant under data_dir (single process, no server needed).
+    # Set to a Qdrant server or Qdrant Cloud URL (plus KB_QDRANT_API_KEY) to use that instead.
+    qdrant_url: str | None = None
     qdrant_api_key: str | None = None
     collection: str = "kb_chunks"
     sparse_model: str = "Qdrant/bm25"
@@ -52,6 +55,10 @@ class Settings(BaseSettings):
     server_host: str = "0.0.0.0"
     server_port: int = 8000
     transport: str = "stdio"
+
+    @property
+    def qdrant_path(self) -> Path:
+        return self.data_dir / "qdrant"
 
     @property
     def registry_path(self) -> Path:
