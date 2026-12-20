@@ -1,0 +1,11 @@
+// Template golden set: copy to eval/golden.jsonl and point "doc"/"section"/"contains" at your own documents.
+// Each line: question, domains (optional hard filter), type (lookup | conceptual | multi_hop), expected passages.
+// An expected ref matches a retrieved chunk when every given field matches: chunk_id, doc (document_name or doc_id), section (substring of the section path), contains (substring of the text).
+{"id": "delta-auth-1", "question": "How are private Delta Exchange API requests signed?", "domains": ["delta-exchange-api"], "type": "lookup", "expected": [{"doc": "delta-exchange-api.pdf", "section": "Authentication"}]}
+{"id": "delta-order-1", "question": "Which fields are required to place a limit order?", "domains": ["delta-exchange-api"], "type": "lookup", "expected": [{"doc": "delta-exchange-api.pdf", "section": "Place Order"}]}
+{"id": "opt-adam-1", "question": "Why does Adam use bias correction for its moment estimates?", "type": "conceptual", "expected": [{"section": "Adam", "contains": "bias"}]}
+{"id": "opt-newton-1", "question": "Compare Newton's method and L-BFGS in cost per iteration.", "type": "conceptual", "expected": [{"section": "Newton"}, {"section": "BFGS"}]}
+{"id": "dl-bn-1", "question": "What problem does batch normalization address and where is it applied in a network?", "domains": ["deep-learning"], "type": "conceptual", "expected": [{"section": "Batch Normalization"}]}
+{"id": "qf-iv-1", "question": "How is implied volatility obtained from an option price?", "domains": ["quant-finance"], "type": "lookup", "expected": [{"contains": "implied volatility"}]}
+{"id": "multi-1", "question": "How does the momentum term in SGD relate to the heavy-ball method in optimization lectures?", "type": "multi_hop", "expected": [{"section": "Momentum"}, {"contains": "heavy ball"}]}
+{"id": "multi-2", "question": "Which volatility estimate from my quant notes would feed the Delta Exchange options order sizing?", "type": "multi_hop", "expected": [{"contains": "realized volatility"}, {"section": "Place Order"}]}
