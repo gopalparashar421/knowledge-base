@@ -1,10 +1,10 @@
-"""Retrieval agent: analyze -> (concept expansion) -> hybrid search -> grade -> (rewrite loop)
+"""Retrieval agent: analyze -> hybrid search -> grade -> (rewrite loop)
 -> small-to-big expansion -> cited generation -> groundedness check."""
 
 import asyncio
 import logging
 import re
-from typing import Literal, Protocol, TypedDict
+from typing import Literal, TypedDict
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.graph import END, START, StateGraph
@@ -22,10 +22,6 @@ _CITE = re.compile(r"\[(\d+)\]")
 NO_RESULTS = "The knowledge base has no passages relevant to this question."
 
 
-class ConceptExpander(Protocol):
-    async def related_concepts(self, terms: list[str], limit: int = 10) -> list[str]: ...
-
-
 class AskState(TypedDict, total=False):
     question: str
     domains: list[str] | None
@@ -34,7 +30,6 @@ class AskState(TypedDict, total=False):
     inferred_domains: list[str]
     tags: list[str]
     rewrites: list[str]
-    concepts: list[str]
     queries: list[str]
     hits: list[SearchHit]
     best_hits: list[SearchHit]
@@ -73,21 +68,18 @@ class RetrievalAgent:
         known_domains: list[str],
         min_relevant: int = 2,
         max_retries: int = 2,
-        concept_expander: ConceptExpander | None = None,
     ):
         self.llm = llm
         self.retriever = retriever
         self.known_domains = known_domains
         self.min_relevant = min_relevant
         self.max_retries = max_retries
-        self.concepts = concept_expander
         self._grade_sem = asyncio.Semaphore(4)
         self.app = self._build()
 
     def _build(self):
         g = StateGraph(AskState)
         g.add_node("analyze", self._analyze)
-        g.add_node("expand_concepts", self._expand_concepts)
         g.add_node("search", self._search)
         g.add_node("grade", self._grade)
         g.add_node("rewrite", self._rewrite)
@@ -95,8 +87,7 @@ class RetrievalAgent:
         g.add_node("generate", self._generate)
         g.add_node("check", self._check)
         g.add_edge(START, "analyze")
-        g.add_conditional_edges("analyze", self._route_intent, ["expand_concepts", "search"])
-        g.add_edge("expand_concepts", "search")
+        g.add_edge("analyze", "search")
         g.add_edge("search", "grade")
         g.add_conditional_edges("grade", self._route_grade, ["rewrite", "expand_context", END])
         g.add_edge("rewrite", "search")
@@ -158,26 +149,12 @@ class RetrievalAgent:
             "queries": queries,
         }
 
-    def _route_intent(self, state: AskState) -> str:
-        if state["intent"] == "multi_hop" and self.concepts is not None and state.get("tags"):
-            return "expand_concepts"
-        return "search"
-
-    async def _expand_concepts(self, state: AskState) -> AskState:
-        try:
-            related = await self.concepts.related_concepts(state["tags"], limit=8)
-        except Exception as exc:
-            log.warning("Concept expansion failed: %s", exc)
-            return {"concepts": [], "fallbacks": [*state["fallbacks"], "no_concept_expansion"]}
-        return {"concepts": related}
-
     async def _search(self, state: AskState) -> AskState:
         # Caller-supplied domains are a hard filter; inferred ones are too unreliable to filter on
         # and only steer the tag query.
         domains = state.get("domains")
         tags = [
             *state.get("tags", []),
-            *state.get("concepts", []),
             *state.get("inferred_domains", []),
         ]
         hits = await self.retriever.search(
@@ -312,7 +289,6 @@ class RetrievalAgent:
             intent=state.get("intent", "lookup"),
             domains=state.get("domains") or state.get("inferred_domains", []),
             queries=state.get("queries", []),
-            concepts=state.get("concepts", []),
             retries=state.get("retries", 0),
             relevant=len(state.get("relevant", [])),
             grounded=state.get("grounded"),

@@ -66,7 +66,8 @@ async def test_end_to_end_tools(tmp_path, server):
 
     async with Client(mcp) as client:
         tools = {t.name for t in await client.list_tools()}
-        assert {"ingest", "search", "ask", "get_outline", "related_concepts"} <= tools
+        assert {"ingest", "search", "ask", "get_outline"} <= tools
+        assert {"related_concepts", "rebuild_graph"}.isdisjoint(tools)
 
         job = _data(
             await client.call_tool("ingest", {"source": str(docs), "domains": ["Optimization"]})
@@ -113,9 +114,6 @@ async def test_end_to_end_tools(tmp_path, server):
         await services.jobs.wait()
         again = _data(await client.call_tool("ingestion_status", {"job_id": reindex["job_id"]}))
         assert again["results"][0]["status"] == "indexed"
-
-        with pytest.raises(ToolError, match="disabled"):
-            await client.call_tool("related_concepts", {"term": "hessian"})
 
         await client.call_tool("delete_document", {"doc_id": doc_id})
         assert _data(await client.call_tool("list_documents", {})) == []

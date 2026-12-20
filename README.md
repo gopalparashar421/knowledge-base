@@ -33,7 +33,7 @@ Add this to your client's `mcp.json` (see [examples/mcp.json](examples/mcp.json)
 The first start downloads the dependencies and can take a few minutes; run
 `uvx knowledge-base-mcp-server` once in a terminal to warm the cache. Add extras with
 `"args": ["--from", "knowledge-base-mcp-server[rerank]", "knowledge-base-mcp-server"]`
-(`rerank`, `docling`, `graph`, `eval`, or `all`).
+(`rerank`, `docling`, `eval`, or `all`).
 
 ## Where data lives
 
@@ -53,7 +53,6 @@ filesystem accessible to all clients.
 
 ```bash
 docker compose up -d        # server on http://localhost:8000/mcp with persistent LanceDB storage
-docker compose --profile graph up -d   # also Neo4j for the concept graph
 ```
 
 Then connect with `{"url": "http://localhost:8000/mcp"}`. Put sources to ingest in `./inbox`.
@@ -61,7 +60,7 @@ Then connect with `{"url": "http://localhost:8000/mcp"}`. Put sources to ingest 
 ## Development
 
 ```powershell
-uv sync                  # add --extra rerank, --extra docling, --extra graph, --extra eval as needed
+uv sync                  # add --extra rerank, --extra docling, --extra eval as needed
 copy .env.example .env   # then adjust
 uv run knowledge-base-mcp-server
 ```
@@ -80,7 +79,6 @@ Nothing is preconfigured for a particular subject. `domains` are optional labels
 | `get_chunk`, `get_outline` | A chunk with its neighbours; a document's section tree |
 | `list_documents`, `delete_document`, `reindex` | Manage indexed documents |
 | `list_tags`, `add_tag_alias` | Inspect and normalize the tag vocabulary |
-| `related_concepts`, `rebuild_graph` | Concept graph (requires `KB_GRAPH_ENABLED=true`) |
 
 ## Evaluation
 
@@ -91,13 +89,10 @@ corpus, then compare retrieval configurations (and optionally RAGAS answer metri
 uv run knowledge-base-mcp-server-eval eval/golden.jsonl --answers
 ```
 
-The report recommends whether the reranker and the concept graph earn their cost.
+The report recommends whether the reranker earns its cost.
 
 ## Tests
 
 ```powershell
 uv run pytest
-$env:KB_TEST_NEO4J_URI="bolt://localhost:7687"; uv run --extra graph pytest tests/test_graph_store.py
 ```
-
-The Neo4j tests wipe graph nodes, so only point them at a throwaway instance.

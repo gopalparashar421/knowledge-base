@@ -1,6 +1,4 @@
-import logging
 from dataclasses import dataclass
-from typing import Any
 
 from knowledge_base_mcp_server import llm as llm_factory
 from knowledge_base_mcp_server.config import Settings
@@ -14,8 +12,6 @@ from knowledge_base_mcp_server.retrieval.retriever import HybridRetriever
 from knowledge_base_mcp_server.storage.lancedb_store import LanceDBStore
 from knowledge_base_mcp_server.storage.registry import Registry
 
-log = logging.getLogger(__name__)
-
 
 @dataclass
 class Services:
@@ -26,12 +22,9 @@ class Services:
     retriever: HybridRetriever
     agent: RetrievalAgent
     jobs: JobRunner
-    graph: Any | None = None
 
     async def close(self) -> None:
         await self.jobs.shutdown()
-        if self.graph is not None:
-            await self.graph.close()
         await self.store.close()
         self.registry.close()
 
@@ -47,19 +40,6 @@ async def build_services(settings: Settings) -> Services:
 
     chat = llm_factory.chat_model(settings)
     embeddings = llm_factory.embeddings(settings)
-    graph = None
-    if settings.graph_enabled:
-        from knowledge_base_mcp_server.storage.graph_store import Neo4jGraphStore
-
-        graph = Neo4jGraphStore(
-            settings.neo4j_uri, settings.neo4j_user, settings.neo4j_password, registry.aliases
-        )
-        try:
-            await graph.init()
-        except Exception as exc:
-            log.warning("Neo4j unavailable, continuing without the concept graph: %s", exc)
-            await graph.close()
-            graph = None
 
     chunker = StructureChunker(
         min_tokens=settings.min_tokens,
@@ -84,7 +64,6 @@ async def build_services(settings: Settings) -> Services:
         chunker=chunker,
         embedding_model=settings.embedding_model,
         near_dup_threshold=settings.near_dup_threshold,
-        graph=graph,
         image_dir=settings.data_dir / "images" if settings.caption_images else None,
     )
     retriever = HybridRetriever(
@@ -100,7 +79,6 @@ async def build_services(settings: Settings) -> Services:
         known_domains=settings.domains,
         min_relevant=settings.min_relevant,
         max_retries=settings.max_retries,
-        concept_expander=graph,
     )
     return Services(
         settings=settings,
@@ -110,5 +88,4 @@ async def build_services(settings: Settings) -> Services:
         retriever=retriever,
         agent=agent,
         jobs=JobRunner(registry, pipeline),
-        graph=graph,
     )

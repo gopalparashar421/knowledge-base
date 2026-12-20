@@ -123,49 +123,6 @@ async def test_llm_down_returns_passages(indexed, retriever):
     assert {"no_query_analysis", "no_grading", "no_generation"} <= set(out.trace.fallbacks)
 
 
-class Expander:
-    def __init__(self, related=None, fail=False):
-        self.related, self.fail, self.seen = related or [], fail, []
-
-    async def related_concepts(self, terms, limit=10):
-        self.seen.append(terms)
-        if self.fail:
-            raise RuntimeError("neo4j down")
-        return self.related
-
-
-def _multi_hop(llm):
-    llm.structured[P.QueryAnalysis] = lambda p: P.QueryAnalysis(
-        intent="multi_hop", domains=[], tags=["bracket order"], rewrites=[]
-    )
-    return llm
-
-
-async def test_multi_hop_expands_concepts(indexed, retriever):
-    expander = Expander(["stop loss", "take profit"])
-    agent = RetrievalAgent(_multi_hop(_llm([BOTH])), retriever, DOMAINS, concept_expander=expander)
-    out = await agent.ask("How do bracket orders relate to signing?", top_k=4)
-    assert expander.seen == [["bracket order"]]
-    assert out.trace.concepts == ["stop loss", "take profit"]
-    assert out.confidence == "high"
-
-
-async def test_concept_expansion_skipped_for_lookup(indexed, retriever):
-    expander = Expander(["stop loss"])
-    agent = RetrievalAgent(_llm([BOTH]), retriever, DOMAINS, concept_expander=expander)
-    out = await agent.ask("bracket orders", top_k=4)
-    assert expander.seen == [] and out.trace.concepts == []
-
-
-async def test_concept_expansion_failure_degrades(indexed, retriever):
-    agent = RetrievalAgent(
-        _multi_hop(_llm([BOTH])), retriever, DOMAINS, concept_expander=Expander(fail=True)
-    )
-    out = await agent.ask("bracket orders and signing", top_k=4)
-    assert "no_concept_expansion" in out.trace.fallbacks
-    assert out.citations
-
-
 async def test_empty_knowledge_base(retriever):
     out = await RetrievalAgent(_llm([set()]), retriever, DOMAINS).ask("anything")
     assert out.answer == NO_RESULTS and out.confidence == "low"

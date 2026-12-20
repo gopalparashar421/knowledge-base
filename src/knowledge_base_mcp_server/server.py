@@ -216,25 +216,6 @@ def create_server(factory: ServicesFactory = build_services, settings: Settings 
         svc(ctx).registry.add_alias(alias, canonical)
         return {"alias": alias.strip().lower(), "canonical": canonical.strip().lower()}
 
-    @mcp.tool
-    async def related_concepts(
-        term: str, ctx: Context, limit: Annotated[int, Field(ge=1, le=50)] = 10
-    ) -> list[dict[str, Any]]:
-        """Concepts that co-occur with a term across the knowledge base (needs the concept graph,
-        KB_GRAPH_ENABLED=true)."""
-        s = svc(ctx)
-        if s.graph is None:
-            raise ToolError("The concept graph is disabled; set KB_GRAPH_ENABLED=true")
-        return await s.graph.related_with_weights(term, limit)
-
-    @mcp.tool
-    async def rebuild_graph(ctx: Context) -> dict[str, int]:
-        """Rebuild the concept graph from the indexed chunks (no LLM calls)."""
-        s = svc(ctx)
-        if s.graph is None:
-            raise ToolError("The concept graph is disabled; set KB_GRAPH_ENABLED=true")
-        return await s.graph.rebuild(s.store)
-
     return mcp
 
 

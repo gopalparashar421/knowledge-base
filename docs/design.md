@@ -1,6 +1,6 @@
 # Knowledge Base: Design Document
 
-Status: accepted for Phase 1 implementation. Phase 2 (knowledge graph) is gated on evaluation results.
+Status: accepted.
 
 ## 1. Context and goals
 
@@ -36,26 +36,19 @@ Non-goals for Phase 1:
 - Pros: best-in-class on global, sensemaking questions; links concepts across documents.
 - Cons: ingestion cost is several LLM calls per chunk, which is slow on a local 7-8B model; small models extract noisy, inconsistent entities; adding one document can change communities and force re-summarisation; answers are harder to cite back to verbatim text.
 
-**LightRAG-style graph-augmented RAG**
-
-- Entities and relations are extracted per chunk and stored in a graph whose nodes point back to chunk IDs. Retrieval combines low-level (entity) and high-level (theme) keywords with vector search.
-- Pros: incremental updates without global re-clustering; graph is used to expand and connect, while chunks remain the unit of citation.
-- Cons: still needs entity extraction at ingest; quality depends on entity normalization.
-
 **KAG (Knowledge Augmented Generation, Ant Group / OpenSPG)**
 
 - Builds a schema-constrained knowledge graph, mutually indexes graph nodes and text chunks, and answers by translating the question into logical forms executed over the graph plus retrieval.
 - Pros: strong on professional domains with strict schemas and reasoning (legal, medical, finance compliance).
 - Cons: requires designing and maintaining a domain schema, heavy framework (OpenSPG), high ingestion cost; overkill for a personal multi-domain knowledge base whose schema changes as interests change.
 
-### 2.2 Decision: a staged hybrid
+### 2.2 Decision: hybrid retrieval
 
-- **Phase 1: structure-aware hybrid RAG.** Markdown-structured chunks, dense + sparse + tag retrieval fused with Reciprocal Rank Fusion (RRF), a cross-encoder reranker, and corrective loops (grade, rewrite, retry; groundedness check) in LangGraph.
-- **Phase 2: LightRAG-style concept graph in Neo4j.** Built from the `tags` and `entities` that Phase 1 already extracts for every chunk, so enabling it does not require re-ingesting documents. Used only for query expansion on multi-hop questions and for a `related_concepts` tool.
-- **Borrowed from KAG:** mutual indexing (chunk to concept and back) and a controlled vocabulary for tags (the tag registry, section 6.3).
-- **Out of scope until evaluation shows a gap:** community summaries and logical-form reasoning.
+- **Structure-aware hybrid RAG.** Markdown-structured chunks, dense + sparse + tag retrieval fused with Reciprocal Rank Fusion (RRF), an optional cross-encoder reranker, and corrective loops (grade, rewrite, retry; groundedness check) in LangGraph.
+- **Borrowed from KAG:** a controlled vocabulary for tags (the tag registry, section 6.3).
+- **Out of scope:** concept graphs, community summaries, and logical-form reasoning.
 
-The reasoning: most day-to-day questions against this corpus are lookups and concept explanations, which hybrid RAG with good chunking answers well. Graph features cost the most at ingestion on local hardware, so they must earn their place on a measured benchmark (section 10).
+The reasoning: most day-to-day questions against this corpus are lookups and concept explanations, which hybrid RAG with good chunking answers well. Keep the local stack small and add more complex retrieval only if evaluation demonstrates a need.
 
 ## 3. Architecture
 
@@ -68,10 +61,8 @@ flowchart LR
     jobs --> ingestion[Ingestion pipeline]
     ingestion --> lancedb[(LanceDB)]
     ingestion --> registry[(SQLite registry)]
-    ingestion -.->|phase 2| neo4j[(Neo4j)]
     queryTools --> retrieval[LangGraph retrieval graph]
     retrieval --> lancedb
-    retrieval -.->|phase 2| neo4j
     ingestion --> ollama[Ollama]
     retrieval --> ollama
 ```
@@ -97,11 +88,10 @@ flowchart LR
     yt --> clean
     clean --> ast[Markdown AST section tree]
     ast --> chunk[Structure-aware chunker]
-    chunk --> enrich["Ollama enrichment: tags, entities, summary"]
+    chunk --> enrich["Ollama enrichment: tags and summary"]
     enrich --> dedup[Dedup by hash and MinHash]
     dedup --> embed["Dense via Ollama"]
     embed --> lancedb[(LanceDB)]
-    enrich -.->|phase 2| neo[(Neo4j)]
 ```
 
 ### 4.1 Loaders
@@ -192,7 +182,7 @@ Token counts use a fast approximation (words times 1.3) by default, so chunking 
 For each chunk, one structured-output call (`ChatOllama.with_structured_output(ChunkEnrichment)`) returns:
 
 - `tags`: 5 to 10 keyphrases a person would search for.
-- `entities`: named concepts, algorithms, APIs, people, instruments (Phase 2 graph nodes).
+- `entities`: named concepts, algorithms, APIs, people, and instruments.
 - `summary`: one sentence. Used as the embedding body for tables and images, and shown in search results.
 
 If the LLM is unavailable or returns invalid output, YAKE keyphrase extraction produces the tags and the summary is left empty. Enrichment is idempotent per `content_hash` and cached in SQLite so re-ingestion does not repeat LLM calls.
@@ -203,33 +193,43 @@ Tables embed `summary + header row`; the full markdown table stays in `text`. Im
 
 ```python
 class ChunkType(StrEnum):
-    SECTION = "section"; SUBSECTION = "subsection"; TABLE = "table"
-    IMAGE = "image"; CODE = "code"; TRANSCRIPT = "transcript"; REFERENCE = "reference"
+    SECTION = "section"
+    SUBSECTION = "subsection"
+    TABLE = "table"
+    IMAGE = "image"
+    CODE = "code"
+    TRANSCRIPT = "transcript"
+    REFERENCE = "reference"
+
 
 class Chunk(BaseModel):
-    chunk_id: str                 # uuid5 over doc_id + section_path + ordinal
-    doc_id: str                   # uuid5 over the normalized source URI
-    parent_id: str | None; prev_id: str | None; next_id: str | None
+    chunk_id: str  # uuid5 over doc_id + section_path + ordinal
+    doc_id: str  # uuid5 over the normalized source URI
+    parent_id: str | None
+    prev_id: str | None
+    next_id: str | None
     document_name: str
     document_format: Literal["pdf", "docx", "pptx", "xlsx", "html", "md", "youtube", "txt"]
-    source_uri: str               # file path or URL
-    title: str                    # nearest heading
-    section_path: list[str]       # breadcrumb of headings
+    source_uri: str  # file path or URL
+    title: str  # nearest heading
+    section_path: list[str]  # breadcrumb of headings
     heading_level: int
-    ordinal: int                  # position within the document
+    ordinal: int  # position within the document
     type: ChunkType
-    text: str                     # original, shown as citation
-    embed_text: str               # cleaned + contextual header
+    text: str  # original, shown as citation
+    embed_text: str  # cleaned + contextual header
     summary: str | None
-    tags: list[str]               # normalized keyphrases (controlled vocab)
-    entities: list[str]           # phase-2 graph nodes
-    domains: list[str]            # optional user-defined topic labels, e.g. cooking, project-x
-    page_start: int | None; page_end: int | None
-    time_start_s: float | None; time_end_s: float | None
+    tags: list[str]  # normalized keyphrases (controlled vocab)
+    domains: list[str]  # optional user-defined topic labels, e.g. cooking, project-x
+    page_start: int | None
+    page_end: int | None
+    time_start_s: float | None
+    time_end_s: float | None
     token_count: int
     content_hash: str
     embedding_model: str
-    ingested_at: datetime; source_modified_at: datetime | None
+    ingested_at: datetime
+    source_modified_at: datetime | None
 ```
 
 Chunk and document IDs are deterministic UUIDs, so re-ingesting a source produces the same IDs and
@@ -271,27 +271,12 @@ its replacement chunks and removes stale chunk IDs while holding the cross-proce
 3. Both the canonical tag and its known aliases are written into the `fts_tags` field at ingestion,
    so a query using either form matches.
 
-### 6.4 Neo4j (Phase 2)
-
-```
-(:Document {doc_id})-[:HAS_CHUNK]->(:Chunk {chunk_id})-[:MENTIONS]->(:Concept {name})
-(:Concept)-[:RELATED_TO {weight}]->(:Concept)    // co-occurrence within chunks
-(:Concept)-[:ALIAS_OF]->(:Concept)
-```
-
-`RELATED_TO` weights are co-occurrence counts. The graph is populated from chunk `tags` and `entities`, and can be rebuilt at any time from
-LanceDB payloads without calling the LLM again.
-
 ## 7. Retrieval graph (LangGraph)
 
 ```mermaid
 flowchart TD
     q[Query] --> analyze["analyze_query: intent, domains, tags, rewrites"]
-    analyze --> routeNode{Intent}
-    routeNode -->|lookup| hyb[Hybrid search]
-    routeNode -->|conceptual| multi["Multi-query + hybrid"]
-    routeNode -->|multi_hop| gexp["Concept expansion, phase 2"]
-    gexp --> hyb
+    analyze --> hyb[Hybrid search]
     multi --> fuse[RRF fuse]
     hyb --> fuse
     fuse --> rerank["Cross-encoder rerank: bge-reranker-v2-m3"]
@@ -308,7 +293,7 @@ flowchart TD
 Nodes:
 
 1. **analyze_query**: structured output with `intent` (`lookup`, `conceptual`, `multi_hop`), inferred `domains` (only from the optional `KB_DOMAINS` list; none are inferred when it is empty), candidate `tags`, and up to 3 `rewrites`. Explicit domain filters from the caller override inferred ones.
-2. **search**: hybrid LanceDB query per query variant (original plus rewrites for `conceptual`). For `multi_hop`, Phase 2 adds concepts related to the query tags, which are appended to the tag query.
+2. **search**: hybrid LanceDB query per query variant (original plus rewrites for `conceptual`).
 3. **fuse**: RRF across variants (`score = sum 1 / (60 + rank)`), deduplicated by `chunk_id`.
 4. **rerank**: cross-encoder `BAAI/bge-reranker-v2-m3` over `(query, embed_text)`, keeping `top_k`. Fallback when `sentence-transformers` is not installed: keep fused order.
 5. **grade**: the LLM labels each of the top chunks relevant or not. If fewer than `min_relevant` (default 2) are relevant and retries remain (max 2), **rewrite** the query and search again.
@@ -343,7 +328,6 @@ The answer payload:
 | `list_documents(domain=None)` | Registry listing. |
 | `delete_document(doc_id)` / `reindex(doc_id)` | Administration. |
 | `list_tags(domain=None, limit=100)` | Tag vocabulary with counts. |
-| `related_concepts(term, limit=10)` | Phase 2 only. |
 
 `search` is the recommended tool when the calling agent is a stronger model than the local Ollama model: it returns evidence and lets the caller reason. `ask` is for when a self-contained answer is wanted.
 
@@ -371,8 +355,7 @@ Changing the embedding model requires re-indexing; the model name is stored on e
   2. dense + BM25 text
   3. dense + BM25 text + BM25 tags
   4. (3) + reranker
-  5. (4) + graph concept expansion (Phase 2)
-- Ship criteria: the reranker stays if it improves nDCG@10 by at least 3 points; graph expansion ships if it improves recall@10 on `multi_hop` questions by at least 5 points without lowering `lookup` recall.
+- Ship criteria: the reranker stays if it improves nDCG@10 by at least 3 points.
 
 ## 11. Phases
 
@@ -383,7 +366,6 @@ Changing the embedding model requires re-indexing; the model name is stored on e
 5. Retrieval: LangGraph graph.
 6. MCP server.
 7. Evaluation harness.
-8. Phase 2: Neo4j concept graph, behind `KB_GRAPH_ENABLED`.
 
 ## 12. Risks
 

@@ -31,22 +31,17 @@ from knowledge_base_mcp_server.storage.lancedb_store import ALL_BRANCHES, BM25_T
 log = logging.getLogger(__name__)
 
 CONFIGS: dict[str, dict[str, Any]] = {
-    "dense": {"branches": (DENSE,), "rerank": False, "graph": False, "tags": False},
-    "dense_bm25": {"branches": (DENSE, BM25_TEXT), "rerank": False, "graph": False, "tags": False},
-    "hybrid": {"branches": ALL_BRANCHES, "rerank": False, "graph": False, "tags": True},
-    "hybrid_rerank": {"branches": ALL_BRANCHES, "rerank": True, "graph": False, "tags": True},
-    "hybrid_rerank_graph": {"branches": ALL_BRANCHES, "rerank": True, "graph": True, "tags": True},
+    "dense": {"branches": (DENSE,), "rerank": False, "tags": False},
+    "dense_bm25": {"branches": (DENSE, BM25_TEXT), "rerank": False, "tags": False},
+    "hybrid": {"branches": ALL_BRANCHES, "rerank": False, "tags": True},
+    "hybrid_rerank": {"branches": ALL_BRANCHES, "rerank": True, "tags": True},
 }
 
 RERANK_MIN_NDCG_GAIN = 0.03
-GRAPH_MIN_MULTIHOP_RECALL_GAIN = 0.05
 
 
-async def _query_tags(services: Services, question: str, use_graph: bool) -> list[str]:
-    tags = yake_keywords(question, top=5)
-    if use_graph and services.graph is not None:
-        tags += await services.graph.related_concepts(tags, limit=8)
-    return tags
+def _query_tags(question: str) -> list[str]:
+    return yake_keywords(question, top=5)
 
 
 async def evaluate_retrieval(
@@ -55,15 +50,12 @@ async def evaluate_retrieval(
     report: dict[str, Any] = {}
     for name in configs:
         cfg = CONFIGS[name]
-        if cfg["graph"] and services.graph is None:
-            log.warning("Skipping %s: concept graph disabled", name)
-            continue
         if cfg["rerank"] and services.retriever.reranker is None:
             log.warning("Skipping %s: no reranker configured", name)
             continue
         rows = []
         for item in items:
-            tags = await _query_tags(services, item.question, cfg["graph"]) if cfg["tags"] else []
+            tags = _query_tags(item.question) if cfg["tags"] else []
             hits = await services.retriever.search(
                 [item.question],
                 tags=tags,
@@ -108,20 +100,6 @@ def ship_decisions(report: dict[str, Any]) -> list[str]:
         out.append(
             f"reranker: nDCG gain {gain:+.3f} (threshold {RERANK_MIN_NDCG_GAIN}) -> {verdict}"
         )
-    if "hybrid_rerank" in report and "hybrid_rerank_graph" in report:
-        base, graph = report["hybrid_rerank"]["by_type"], report["hybrid_rerank_graph"]["by_type"]
-        if "multi_hop" in base:
-            gain = graph["multi_hop"]["recall"] - base["multi_hop"]["recall"]
-            lookup_ok = graph.get("lookup", {}).get("recall", 1) >= base.get("lookup", {}).get(
-                "recall", 1
-            )
-            verdict = "ship" if gain >= GRAPH_MIN_MULTIHOP_RECALL_GAIN and lookup_ok else "hold"
-            out.append(
-                f"graph expansion: multi_hop recall gain {gain:+.3f}, lookup not worse: "
-                f"{lookup_ok} -> {verdict}"
-            )
-        else:
-            out.append("graph expansion: no multi_hop questions in the golden set")
     return out
 
 

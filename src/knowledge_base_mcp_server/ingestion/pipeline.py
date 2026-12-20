@@ -4,7 +4,7 @@ import logging
 from collections import Counter
 from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Any, Protocol, TypedDict
+from typing import Any, TypedDict
 
 from langchain_core.embeddings import Embeddings
 from langgraph.graph import END, START, StateGraph
@@ -27,11 +27,6 @@ from knowledge_base_mcp_server.storage.registry import Registry
 log = logging.getLogger(__name__)
 
 StageCallback = Callable[[str], Awaitable[None]]
-
-
-class GraphSink(Protocol):
-    async def sync_document(self, doc_id: str, document_name: str, chunks: list[Chunk]) -> None: ...
-    async def delete_document(self, doc_id: str) -> None: ...
 
 
 class IngestState(TypedDict, total=False):
@@ -80,7 +75,6 @@ class IngestionPipeline:
         chunker: StructureChunker,
         embedding_model: str,
         near_dup_threshold: float = 0.9,
-        graph: GraphSink | None = None,
         image_dir: Path | None = None,
     ):
         self.registry = registry
@@ -90,7 +84,6 @@ class IngestionPipeline:
         self.chunker = chunker
         self.embedding_model = embedding_model
         self.near_dup_threshold = near_dup_threshold
-        self.graph_sink = graph
         self.image_dir = image_dir
         self._on_stage: StageCallback | None = None
         self.app = self._build()
@@ -103,15 +96,13 @@ class IngestionPipeline:
         g.add_node("enrich", self._enrich)
         g.add_node("dedup", self._dedup)
         g.add_node("index", self._index)
-        g.add_node("graph_sync", self._graph_sync)
         g.add_edge(START, "load")
         g.add_conditional_edges("load", lambda s: END if s.get("skipped") else "clean")
         g.add_edge("clean", "chunk")
         g.add_edge("chunk", "enrich")
         g.add_edge("enrich", "dedup")
         g.add_edge("dedup", "index")
-        g.add_edge("index", "graph_sync")
-        g.add_edge("graph_sync", END)
+        g.add_edge("index", END)
         return g.compile()
 
     async def _stage(self, name: str) -> None:
@@ -267,21 +258,6 @@ class IngestionPipeline:
         )
         return {}
 
-    async def _graph_sync(self, state: IngestState) -> IngestState:
-        if self.graph_sink is None:
-            return {}
-        await self._stage("graph_sync")
-        try:
-            await self.graph_sink.sync_document(
-                state["doc_id"], state["doc"].document_name, state["chunks"]
-            )
-        except Exception as exc:
-            log.warning("Graph sync failed for %s: %s", state["doc_id"], exc)
-            return {"fallbacks": [*state.get("fallbacks", []), "graph_sync_failed"]}
-        return {}
-
     async def delete(self, doc_id: str) -> None:
         await self.store.delete_doc(doc_id)
         self.registry.delete_document(doc_id)
-        if self.graph_sink is not None:
-            await self.graph_sink.delete_document(doc_id)

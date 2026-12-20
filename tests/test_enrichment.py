@@ -28,7 +28,6 @@ async def test_llm_enrichment_is_normalized_and_cached(registry):
         structured={
             ChunkEnrichment: lambda p: ChunkEnrichment(
                 tags=["Adam", "SGD", "Learning Rates"],
-                entities=["Adam", "RMSProp"],
                 summary="Adam adapts per-parameter step sizes.",
             )
         }
@@ -38,7 +37,6 @@ async def test_llm_enrichment_is_normalized_and_cached(registry):
     fallbacks = await enricher.enrich([chunk], user_tags=["Optimizers"])
     assert fallbacks == []
     assert chunk.tags == ["optimizer", "adam", "stochastic gradient descent", "learning rate"]
-    assert chunk.entities == ["Adam", "RMSProp"]
     assert chunk.summary == "Adam adapts per-parameter step sizes."
 
     again = _chunk()
@@ -51,7 +49,7 @@ async def test_table_embeds_summary_and_header(registry):
     llm = FakeLLM(
         structured={
             ChunkEnrichment: lambda p: ChunkEnrichment(
-                tags=["adam hyperparameters"], entities=[], summary="Default Adam hyperparameters."
+                tags=["adam hyperparameters"], summary="Default Adam hyperparameters."
             )
         }
     )

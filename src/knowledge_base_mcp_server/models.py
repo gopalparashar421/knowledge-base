@@ -69,7 +69,6 @@ class Chunk(BaseModel):
     embed_text: str
     summary: str | None = None
     tags: list[str] = Field(default_factory=list)
-    entities: list[str] = Field(default_factory=list)
     domains: list[str] = Field(default_factory=list)
     page_start: int | None = None
     page_end: int | None = None
@@ -97,9 +96,6 @@ class ChunkEnrichment(BaseModel):
 
     tags: list[str] = Field(
         description="5-10 short keyphrases a person would search for to find this passage",
-    )
-    entities: list[str] = Field(
-        description="Named concepts, algorithms, APIs, libraries, people or financial instruments",
     )
     summary: str = Field(description="One sentence summarizing the passage")
 
@@ -144,7 +140,6 @@ class AnswerTrace(BaseModel):
     intent: str = "lookup"
     domains: list[str] = Field(default_factory=list)
     queries: list[str] = Field(default_factory=list)
-    concepts: list[str] = Field(default_factory=list)
     retries: int = 0
     relevant: int = 0
     grounded: bool | None = None

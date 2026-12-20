@@ -27,11 +27,6 @@ class Settings(BaseSettings):
     reranker_model: str = "BAAI/bge-reranker-v2-m3"
     rerank_enabled: bool = True
 
-    graph_enabled: bool = False
-    neo4j_uri: str = "bolt://localhost:7687"
-    neo4j_user: str = "neo4j"
-    neo4j_password: str = "knowledge-base"
-
     # Optional vocabulary of domains the query analyzer may infer (KB_DOMAINS='["a", "b"]').
     # Empty by default: domains are whatever you pass to `ingest`.
     domains: list[str] = Field(default_factory=list)

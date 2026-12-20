@@ -33,9 +33,6 @@ knowledge-base-mcp-server = "knowledge_base_mcp_server:main"
 knowledge-base-mcp-server-eval = "knowledge_base_mcp_server.eval.run:main"
 
 [project.optional-dependencies]
-graph = [
-    "neo4j>=6.4.1",
-]
 rerank = [
     "sentence-transformers>=6.3.0",
 ]
@@ -43,7 +40,7 @@ docling = [
     "docling>=2.159.1",
 ]
 all = [
-    "knowledge-base-mcp-server[graph,rerank,docling]",
+    "knowledge-base-mcp-server[rerank,docling]",
 ]
 eval = [
     "ragas>=0.4.4",

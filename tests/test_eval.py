@@ -83,9 +83,7 @@ async def test_ablation_runs_on_indexed_docs(tmp_path, registry, store, embeddin
             expected=[ExpectedRef(section="Newton")],
         ),
     ]
-    report = await evaluate_retrieval(
-        services, items, ["dense", "hybrid", "hybrid_rerank", "hybrid_rerank_graph"], k=2
-    )
+    report = await evaluate_retrieval(services, items, ["dense", "hybrid", "hybrid_rerank"], k=2)
     assert set(report) == {"dense", "hybrid"}
     assert report["hybrid"]["overall"]["recall"] == 1.0
     assert report["hybrid"]["overall"]["mrr"] == 1.0

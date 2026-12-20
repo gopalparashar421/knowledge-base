@@ -23,8 +23,6 @@ web pages and video transcripts.
 Return JSON with:
 - tags: 5-10 short keyphrases (1-4 words, lowercase) that someone would type to find this \
 passage. Prefer specific technical terms over generic words. No duplicates.
-- entities: named concepts, products, methods, organizations, places, people or technical terms \
-mentioned in the passage, in their canonical spelling.
 - summary: one factual sentence describing what the passage says. For a table, describe what \
 the table lists."""
 
@@ -85,7 +83,7 @@ class Enricher:
         self._sem = asyncio.Semaphore(concurrency)
 
     async def enrich(self, chunks: list[Chunk], user_tags: list[str] | None = None) -> list[str]:
-        """Fills tags, entities and summary in place. Returns the fallbacks that fired."""
+        """Fills tags and summary in place. Returns the fallbacks that fired."""
         fallbacks: set[str] = set()
 
         async def one(chunk: Chunk) -> None:
@@ -111,7 +109,6 @@ class Enricher:
 
         aliases = self.aliases() if callable(self.aliases) else self.aliases
         chunk.tags = canonicalize([*user_tags, *result.tags], aliases)
-        chunk.entities = list(dict.fromkeys(e.strip() for e in result.entities if e.strip()))[:20]
         chunk.summary = result.summary.strip() or None
 
         if chunk.type == ChunkType.TABLE and chunk.summary:
@@ -130,7 +127,7 @@ class Enricher:
             except Exception as exc:
                 log.warning("Enrichment LLM failed for %s: %s", chunk.chunk_id, exc)
         fallbacks.add("yake_tags")
-        return ChunkEnrichment(tags=yake_keywords(body), entities=[], summary=""), False
+        return ChunkEnrichment(tags=yake_keywords(body), summary=""), False
 
     async def _punctuate(self, chunk: Chunk, fallbacks: set[str]) -> None:
         key = f"{chunk.content_hash}:punct"
