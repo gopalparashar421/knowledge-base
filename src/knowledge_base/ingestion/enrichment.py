@@ -18,13 +18,13 @@ log = logging.getLogger(__name__)
 _MAX_INPUT_CHARS = 6000
 _IMAGE_REF = re.compile(r"!\[[^\]]*\]\(([^)\s]+)")
 
-ENRICH_SYSTEM = """You index passages for a personal technical knowledge base covering machine \
-learning, deep learning, optimization, quantitative finance and exchange API documentation.
+ENRICH_SYSTEM = """You index passages for a personal knowledge base built from documents, \
+web pages and video transcripts.
 Return JSON with:
 - tags: 5-10 short keyphrases (1-4 words, lowercase) that someone would type to find this \
 passage. Prefer specific technical terms over generic words. No duplicates.
-- entities: named concepts, algorithms, models, API endpoints, libraries, people or financial \
-instruments mentioned in the passage, in their canonical spelling.
+- entities: named concepts, products, methods, organizations, places, people or technical terms \
+mentioned in the passage, in their canonical spelling.
 - summary: one factual sentence describing what the passage says. For a table, describe what \
 the table lists."""
 

@@ -120,6 +120,11 @@ class RetrievalAgent:
         )
         return self._payload(state)
 
+    def _domain_hint(self) -> str:
+        if self.known_domains:
+            return f"Known domains: {', '.join(self.known_domains)}."
+        return "No domains are defined: return an empty domains list."
+
     # nodes
 
     async def _analyze(self, state: AskState) -> AskState:
@@ -127,7 +132,7 @@ class RetrievalAgent:
         try:
             out = await self.llm.with_structured_output(P.QueryAnalysis).ainvoke(
                 [
-                    SystemMessage(P.ANALYZE_SYSTEM.format(domains=", ".join(self.known_domains))),
+                    SystemMessage(P.ANALYZE_SYSTEM.format(domain_hint=self._domain_hint())),
                     HumanMessage(question),
                 ]
             )

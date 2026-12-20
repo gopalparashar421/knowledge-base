@@ -15,8 +15,7 @@ from knowledge_base.services import Services, build_services
 
 log = logging.getLogger(__name__)
 
-INSTRUCTIONS = """Personal knowledge base (machine learning, deep learning, optimization, quant \
-finance, Delta Exchange API docs, lecture transcripts).
+INSTRUCTIONS = """Personal knowledge base of ingested documents, web pages and video transcripts.
 - Prefer `search` to get verbatim passages with citations and reason over them yourself.
 - Use `ask` for a self-contained answer written by the local model, with citations.
 - `ingest` accepts a file, a directory or a URL (web page or YouTube) and runs in the background;
@@ -94,10 +93,11 @@ def create_server(factory: ServicesFactory = build_services, settings: Settings 
         source: Annotated[
             str, Field(description="File path, directory path, or http(s)/YouTube URL")
         ],
-        domains: Annotated[
-            list[str], Field(description="Domains, e.g. machine-learning, quant-finance")
-        ],
         ctx: Context,
+        domains: Annotated[
+            list[str] | None,
+            Field(description="Optional topic labels for this source, e.g. cooking, project-x"),
+        ] = None,
         tags: Annotated[list[str] | None, Field(description="Tags added to every chunk")] = None,
         force: Annotated[bool, Field(description="Re-index even if unchanged")] = False,
         pattern: Annotated[str, Field(description="Glob used when source is a directory")] = "**/*",
@@ -109,7 +109,7 @@ def create_server(factory: ServicesFactory = build_services, settings: Settings 
                 f"No supported files found at {source} (supported: pdf, docx, pptx, xlsx, html, "
                 "md, txt, web and YouTube URLs)"
             )
-        domains = [d.strip().lower() for d in domains if d.strip()]
+        domains = [d.strip().lower() for d in domains or [] if d.strip()]
         job_id = svc(ctx).jobs.submit(source, sources, domains, tags, force)
         return {"job_id": job_id, "sources": len(sources), "preview": sources[:10]}
 

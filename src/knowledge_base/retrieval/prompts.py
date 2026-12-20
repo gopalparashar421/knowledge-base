@@ -36,7 +36,7 @@ class Groundedness(BaseModel):
 
 
 ANALYZE_SYSTEM = """You analyze questions sent to a personal technical knowledge base.
-Known domains: {domains}.
+{domain_hint}
 Classify the intent, pick only domains from the known list that clearly apply (or none), \
 extract 3-8 search keyphrases (expand abbreviations), and write up to 3 alternative phrasings \
 that use different vocabulary than the question."""

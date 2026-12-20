@@ -4,14 +4,6 @@ from pathlib import Path
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-DEFAULT_DOMAINS = [
-    "machine-learning",
-    "deep-learning",
-    "optimization",
-    "quant-finance",
-    "delta-exchange-api",
-]
-
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="KB_", env_file=".env", extra="ignore")
@@ -41,7 +33,9 @@ class Settings(BaseSettings):
     neo4j_user: str = "neo4j"
     neo4j_password: str = "knowledge-base"
 
-    domains: list[str] = Field(default_factory=lambda: list(DEFAULT_DOMAINS))
+    # Optional vocabulary of domains the query analyzer may infer (KB_DOMAINS='["a", "b"]').
+    # Empty by default: domains are whatever you pass to `ingest`.
+    domains: list[str] = Field(default_factory=list)
 
     min_tokens: int = 50
     max_tokens: int = 450
