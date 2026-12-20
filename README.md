@@ -32,8 +32,8 @@ Add this to your client's `mcp.json` (see [examples/mcp.json](examples/mcp.json)
 
 The first start downloads the dependencies and can take a few minutes; run
 `uvx knowledge-base-mcp-server` once in a terminal to warm the cache. Add extras with
-`"args": ["--from", "knowledge-base-mcp-server[rerank]", "knowledge-base-mcp-server"]`
-(`rerank`, `docling`, `eval`, or `all`).
+`"args": ["--from", "knowledge-base-mcp-server[docling]", "knowledge-base-mcp-server"]`
+(`docling`, `eval`, or `all`). Sentence-transformers reranking is included in the default install.
 
 ## Where data lives
 
@@ -60,7 +60,7 @@ Then connect with `{"url": "http://localhost:8000/mcp"}`. Put sources to ingest 
 ## Development
 
 ```powershell
-uv sync                  # add --extra rerank, --extra docling, --extra eval as needed
+uv sync                  # add --extra docling or --extra eval as needed
 copy .env.example .env   # then adjust
 uv run knowledge-base-mcp-server
 ```

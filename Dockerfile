@@ -13,7 +13,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.14 /uv /uvx /bin/
 
 WORKDIR /app
 
-# Extras to install, e.g. "--extra rerank".
+# Extras to install, e.g. "--extra docling".
 ARG KB_EXTRAS=""
 
 RUN --mount=type=cache,target=/root/.cache/uv \

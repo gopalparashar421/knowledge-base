@@ -44,7 +44,7 @@ Non-goals for Phase 1:
 
 ### 2.2 Decision: hybrid retrieval
 
-- **Structure-aware hybrid RAG.** Markdown-structured chunks, dense + sparse + tag retrieval fused with Reciprocal Rank Fusion (RRF), an optional cross-encoder reranker, and corrective loops (grade, rewrite, retry; groundedness check) in LangGraph.
+- **Structure-aware hybrid RAG.** Markdown-structured chunks, dense + sparse + tag retrieval fused with Reciprocal Rank Fusion (RRF), a cross-encoder reranker, and corrective loops (grade, rewrite, retry; groundedness check) in LangGraph.
 - **Borrowed from KAG:** a controlled vocabulary for tags (the tag registry, section 6.3).
 - **Out of scope:** concept graphs, community summaries, and logical-form reasoning.
 
@@ -295,7 +295,7 @@ Nodes:
 1. **analyze_query**: structured output with `intent` (`lookup`, `conceptual`, `multi_hop`), inferred `domains` (only from the optional `KB_DOMAINS` list; none are inferred when it is empty), candidate `tags`, and up to 3 `rewrites`. Explicit domain filters from the caller override inferred ones.
 2. **search**: hybrid LanceDB query per query variant (original plus rewrites for `conceptual`).
 3. **fuse**: RRF across variants (`score = sum 1 / (60 + rank)`), deduplicated by `chunk_id`.
-4. **rerank**: cross-encoder `BAAI/bge-reranker-v2-m3` over `(query, embed_text)`, keeping `top_k`. Fallback when `sentence-transformers` is not installed: keep fused order.
+4. **rerank**: cross-encoder `BAAI/bge-reranker-v2-m3` over `(query, embed_text)`, keeping `top_k`. If `sentence-transformers` cannot be loaded at runtime, keep fused order.
 5. **grade**: the LLM labels each of the top chunks relevant or not. If fewer than `min_relevant` (default 2) are relevant and retries remain (max 2), **rewrite** the query and search again.
 6. **expand**: for the top chunks, fetch `parent` and `prev`/`next` neighbours to give the generator surrounding context. Expanded context is for generation only; citations always point at the retrieved chunks.
 7. **generate**: answer using only the numbered context, citing `[n]`. If the context is insufficient, say so.
@@ -339,7 +339,7 @@ Ingestion is long-running, so `ingest` returns immediately and work happens in a
 | --- | --- | --- |
 | Chat (enrichment, analysis, grading, answers) | `qwen3:8b` | Needs reliable JSON/tool output |
 | Embeddings | `bge-m3` | Multilingual, 1024 dimensions, 8k context |
-| Reranker | `BAAI/bge-reranker-v2-m3` | Local via `sentence-transformers` (optional extra) |
+| Reranker | `BAAI/bge-reranker-v2-m3` | Local via `sentence-transformers` (default dependency) |
 | Vision captions | `qwen2.5vl:7b` | Off by default |
 | Lexical search | LanceDB full-text search | BM25 indexes over chunk text and tags |
 
@@ -369,7 +369,7 @@ Changing the embedding model requires re-indexing; the model name is stored on e
 
 ## 12. Risks
 
-- **Python 3.14 wheels**: pymupdf and torch (Docling, reranker) may lag new Python releases. Heavy, optional components live in extras so the core installs regardless.
+- **Python 3.14 wheels**: pymupdf and torch (Docling, reranker) may lag new Python releases. Docling remains optional; `sentence-transformers` is a default dependency for reranking.
 - **Local model quality**: small models can produce invalid structured output. Every LLM step has a deterministic fallback (YAKE tags, fused order without grading, answer without groundedness check) and the trace reports which fallbacks fired.
 - **YouTube transcript availability**: some videos have no transcript or block automated access. The job records the failure per source; audio transcription is a future option.
 - **Embedding model changes** require a full re-index; the collection records the model and dimension and refuses mismatched writes.

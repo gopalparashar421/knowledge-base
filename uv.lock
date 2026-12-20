@@ -1539,6 +1539,7 @@ dependencies = [
     { name = "pydantic-settings" },
     { name = "pymupdf4llm" },
     { name = "python-dotenv" },
+    { name = "sentence-transformers" },
     { name = "yake" },
     { name = "youtube-transcript-api" },
 ]
@@ -1546,16 +1547,12 @@ dependencies = [
 [package.optional-dependencies]
 all = [
     { name = "docling" },
-    { name = "sentence-transformers" },
 ]
 docling = [
     { name = "docling" },
 ]
 eval = [
     { name = "ragas" },
-]
-rerank = [
-    { name = "sentence-transformers" },
 ]
 
 [package.dev-dependencies]
@@ -1573,7 +1570,7 @@ requires-dist = [
     { name = "fastmcp", specifier = ">=4.2.10" },
     { name = "filelock", specifier = ">=3.19.1" },
     { name = "httpx", specifier = ">=0.29.0" },
-    { name = "knowledge-base-mcp-server", extras = ["rerank", "docling"], marker = "extra == 'all'" },
+    { name = "knowledge-base-mcp-server", extras = ["docling"], marker = "extra == 'all'" },
     { name = "lancedb", specifier = ">=0.26.0" },
     { name = "langchain-core", specifier = ">=1.9.5" },
     { name = "langchain-ollama", specifier = ">=1.2.0" },
@@ -1586,11 +1583,11 @@ requires-dist = [
     { name = "pymupdf4llm", specifier = ">=2.3" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "ragas", marker = "extra == 'eval'", specifier = ">=0.4.4" },
-    { name = "sentence-transformers", marker = "extra == 'rerank'", specifier = ">=6.3.0" },
+    { name = "sentence-transformers", specifier = ">=6.3.0" },
     { name = "yake", specifier = ">=0.7.3" },
     { name = "youtube-transcript-api", specifier = ">=1.2.6" },
 ]
-provides-extras = ["rerank", "docling", "all", "eval"]
+provides-extras = ["docling", "all", "eval"]
 
 [package.metadata.requires-dev]
 dev = [

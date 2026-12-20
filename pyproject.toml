@@ -22,6 +22,7 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     "pymupdf4llm>=2.3",
     "python-dotenv>=1.2.4",
+    "sentence-transformers>=6.3.0",
     "lancedb>=0.26.0",
     "pyarrow>=20.0.0",
     "yake>=0.7.3",
@@ -33,14 +34,11 @@ knowledge-base-mcp-server = "knowledge_base_mcp_server:main"
 knowledge-base-mcp-server-eval = "knowledge_base_mcp_server.eval.run:main"
 
 [project.optional-dependencies]
-rerank = [
-    "sentence-transformers>=6.3.0",
-]
 docling = [
     "docling>=2.159.1",
 ]
 all = [
-    "knowledge-base-mcp-server[rerank,docling]",
+    "knowledge-base-mcp-server[docling]",
 ]
 eval = [
     "ragas>=0.4.4",
