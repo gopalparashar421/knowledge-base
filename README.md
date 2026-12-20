@@ -33,6 +33,10 @@ copy .env.example .env   # then adjust
 Or run everything in Docker with `KB_TRANSPORT=http`: `docker compose up -d` (add
 `--profile graph` for Neo4j). The server then listens on port 8000.
 
+## Domain-agnostic by design
+
+Nothing is preconfigured for a particular subject. `domains` are optional labels you choose at `ingest` time and can later filter on in `search`, `ask` and `list_documents`; leaving them empty searches everything. To let the query analyzer infer domains from a question, list them in `KB_DOMAINS='["cooking", "project-x"]'`. Abbreviations and synonyms in tags are normalized through aliases you add with `add_tag_alias` (none are built in).
+
 ## Tools
 
 | Tool | Purpose |

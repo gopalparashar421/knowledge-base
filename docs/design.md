@@ -4,7 +4,7 @@ Status: accepted for Phase 1 implementation. Phase 2 (knowledge graph) is gated 
 
 ## 1. Context and goals
 
-Day-to-day work spans several projects that all draw on the same background knowledge: machine learning, deep learning, optimization, quantitative finance, the Delta Exchange API docs, and many YouTube lectures. Knowledge Base is a local-first knowledge base that ingests these sources once and serves them to any MCP client (Cursor, Claude Desktop, other agents) through a FastMCP server.
+Day-to-day work spans several projects that draw on the same background knowledge: reference documents, API docs, web pages and many YouTube lectures. Knowledge Base is a domain-agnostic, local-first knowledge base that ingests these sources once and serves them to any MCP client (Cursor, Claude Desktop, other agents) through a FastMCP server.
 
 Goals:
 
@@ -222,7 +222,7 @@ class Chunk(BaseModel):
     summary: str | None
     tags: list[str]               # normalized keyphrases (controlled vocab)
     entities: list[str]           # phase-2 graph nodes
-    domains: list[str]            # ml, deep-learning, optimization, quant-finance, delta-exchange-api
+    domains: list[str]            # optional user-defined topic labels, e.g. cooking, project-x
     page_start: int | None; page_end: int | None
     time_start_s: float | None; time_end_s: float | None
     token_count: int
@@ -259,7 +259,7 @@ Re-ingesting an unchanged source (same `content_hash`) is a no-op. A changed sou
 ### 6.3 Tag normalization
 
 1. Lowercase, strip punctuation, collapse whitespace, simple singularization (`networks` to `network`).
-2. Alias lookup: a seeded alias table maps abbreviations to canonical forms (`sgd` to `stochastic gradient descent`, `lstm` to `long short-term memory`). Aliases can be added through the registry.
+2. Alias lookup: a user-managed alias table maps abbreviations and synonyms to canonical forms (for example `sgd` to `stochastic gradient descent`). It starts empty; add entries with the `add_tag_alias` tool.
 3. Both the canonical tag and its known aliases are written into the `bm25_tags` text, so a query using either form matches.
 
 ### 6.4 Neo4j (Phase 2)
@@ -297,7 +297,7 @@ flowchart TD
 
 Nodes:
 
-1. **analyze_query**: structured output with `intent` (`lookup`, `conceptual`, `multi_hop`), inferred `domains` (only from the known list), candidate `tags`, and up to 3 `rewrites`. Explicit domain filters from the caller override inferred ones.
+1. **analyze_query**: structured output with `intent` (`lookup`, `conceptual`, `multi_hop`), inferred `domains` (only from the optional `KB_DOMAINS` list; none are inferred when it is empty), candidate `tags`, and up to 3 `rewrites`. Explicit domain filters from the caller override inferred ones.
 2. **search**: hybrid Qdrant query per query variant (original plus rewrites for `conceptual`). For `multi_hop`, Phase 2 adds concepts related to the query tags, which are appended to the tag query.
 3. **fuse**: RRF across variants (`score = sum 1 / (60 + rank)`), deduplicated by `chunk_id`.
 4. **rerank**: cross-encoder `BAAI/bge-reranker-v2-m3` over `(query, embed_text)`, keeping `top_k`. Fallback when `sentence-transformers` is not installed: keep fused order.
