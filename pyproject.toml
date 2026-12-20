@@ -1,7 +1,7 @@
 [project]
 name = "knowledge-base-mcp-server"
 version = "0.2.0"
-description = "Local-first knowledge base MCP server: structure-aware ingestion and hybrid retrieval with Ollama, Qdrant and LangGraph"
+description = "Local-first knowledge base MCP server: structure-aware ingestion and hybrid retrieval with Ollama, LanceDB and LangGraph"
 readme = "README.md"
 authors = [
     { name = "Gopal Parashar", email = "gopal.parashar421@gmail.com" }
@@ -10,7 +10,7 @@ requires-python = ">=3.14"
 dependencies = [
     "beautifulsoup4>=4.15.0",
     "datasketch>=2.0.0",
-    "fastembed>=0.10.0",
+    "filelock>=3.19.1",
     "fastmcp>=4.2.10",
     "httpx>=0.29.0",
     "langchain-core>=1.9.5",
@@ -22,7 +22,8 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     "pymupdf4llm>=2.3",
     "python-dotenv>=1.2.4",
-    "qdrant-client>=1.20.1",
+    "lancedb>=0.26.0",
+    "pyarrow>=20.0.0",
     "yake>=0.7.3",
     "youtube-transcript-api>=1.2.6",
 ]

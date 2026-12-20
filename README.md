@@ -2,7 +2,7 @@
 
 A personal knowledge base exposed as a FastMCP server. Documents (PDF, Word, PowerPoint, Excel,
 Markdown, HTML) and YouTube lectures are converted to Markdown, chunked along their structure,
-enriched with tags by a local Ollama model and indexed in Qdrant for hybrid dense + BM25 search.
+enriched with tags by a local Ollama model and indexed in LanceDB for hybrid dense + BM25 search.
 Questions are answered by a LangGraph agent that grades, rewrites and cites its sources.
 
 See [docs/design.md](docs/design.md) for the design and the reasoning behind it.
@@ -42,18 +42,17 @@ Everything is local by default and needs no extra services:
 | Piece | Default | Override |
 | --- | --- | --- |
 | Embeddings and chat | Ollama at `http://localhost:11434` | `KB_OLLAMA_BASE_URL` |
-| Vector store | Embedded Qdrant in `~/.knowledge-base-mcp-server/qdrant` | `KB_QDRANT_URL` (+ `KB_QDRANT_API_KEY`) for a Qdrant server or Qdrant Cloud |
+| Vector store | LanceDB in `~/.knowledge-base-mcp-server/lancedb` | `KB_LANCEDB_PATH` (defaults to `KB_DATA_DIR/lancedb`) |
 | Registry (documents, jobs, tag aliases) | SQLite in `~/.knowledge-base-mcp-server` | `KB_DATA_DIR` |
 
-The embedded store is used by one process at a time. If several clients should share one
-knowledge base, run a single server (Docker below) or point `KB_QDRANT_URL` at a Qdrant server.
-A cloud Qdrant only holds the vectors: the registry stays on the device that ingested, so use one
-server instance (or one device) for ingestion.
+Multiple MCP server processes on the same machine can share the LanceDB directory. Reads can run
+concurrently; writes are serialized with a cross-process lock. Keep the database on a local
+filesystem accessible to all clients.
 
 ## Docker
 
 ```bash
-docker compose up -d        # server on http://localhost:8000/mcp plus a Qdrant container
+docker compose up -d        # server on http://localhost:8000/mcp with persistent LanceDB storage
 docker compose --profile graph up -d   # also Neo4j for the concept graph
 ```
 

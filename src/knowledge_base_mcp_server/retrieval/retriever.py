@@ -7,10 +7,9 @@ from langchain_core.embeddings import Embeddings
 from knowledge_base_mcp_server.ingestion.tags import canonicalize, tags_search_text
 from knowledge_base_mcp_server.models import Chunk, SearchHit
 from knowledge_base_mcp_server.retrieval.rerank import Reranker
-from knowledge_base_mcp_server.storage.qdrant_store import (
+from knowledge_base_mcp_server.storage.lancedb_store import (
     ALL_BRANCHES,
-    QdrantStore,
-    SparseEncoder,
+    LanceDBStore,
     build_filter,
 )
 
@@ -36,16 +35,14 @@ def rrf_fuse(rankings: Sequence[Sequence[SearchHit]]) -> list[SearchHit]:
 class HybridRetriever:
     def __init__(
         self,
-        store: QdrantStore,
+        store: LanceDBStore,
         embeddings: Embeddings,
-        sparse: SparseEncoder,
         reranker: Reranker | None = None,
         aliases: Callable[[], Mapping[str, str]] | None = None,
         candidate_k: int = 40,
     ):
         self.store = store
         self.embeddings = embeddings
-        self.sparse = sparse
         self.reranker = reranker
         self.aliases = aliases or (lambda: {})
         self.candidate_k = candidate_k
@@ -61,15 +58,11 @@ class HybridRetriever:
     ) -> list[SearchHit]:
         aliases = self.aliases()
         tag_terms = canonicalize([*tags, query], aliases, limit=20)
-        dense, sparse_text, sparse_tags = await asyncio.gather(
-            self.embeddings.aembed_query(query),
-            asyncio.to_thread(self.sparse.encode_query, query),
-            asyncio.to_thread(self.sparse.encode_query, tags_search_text(tag_terms, aliases)),
-        )
+        dense = await self.embeddings.aembed_query(query)
         return await self.store.hybrid(
             dense=dense,
-            sparse_text=sparse_text,
-            sparse_tags=sparse_tags,
+            text_query=query,
+            tags_query=tags_search_text(tag_terms, aliases),
             query_filter=build_filter(domains=domains, types=types),
             candidate_k=self.candidate_k,
             limit=limit,

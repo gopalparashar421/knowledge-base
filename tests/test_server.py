@@ -26,12 +26,11 @@ def _llm():
 
 
 @pytest.fixture
-def server(registry, store, embeddings, sparse, pipeline):
-    retriever = HybridRetriever(store, embeddings, sparse, aliases=registry.aliases)
+def server(registry, store, embeddings, pipeline):
+    retriever = HybridRetriever(store, embeddings, aliases=registry.aliases)
     services = Services(
         settings=Settings(),
         registry=registry,
-        qdrant=store.client,
         store=store,
         pipeline=pipeline,
         retriever=retriever,

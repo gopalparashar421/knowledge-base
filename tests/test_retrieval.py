@@ -28,8 +28,8 @@ async def indexed(tmp_path, pipeline):
 
 
 @pytest.fixture
-def retriever(store, embeddings, sparse, registry):
-    return HybridRetriever(store, embeddings, sparse, aliases=registry.aliases)
+def retriever(store, embeddings, registry):
+    return HybridRetriever(store, embeddings, aliases=registry.aliases)
 
 
 HITS_PER_ROUND = 2  # the indexed document has exactly two chunks
@@ -178,7 +178,7 @@ async def test_domain_filter_is_hard(indexed, retriever):
     assert hits[0].chunk.title == "Place Order"
 
 
-async def test_reranker_is_applied(indexed, store, embeddings, sparse):
+async def test_reranker_is_applied(indexed, store, embeddings):
     class Reverse:
         name = "reverse"
 
@@ -187,9 +187,9 @@ async def test_reranker_is_applied(indexed, store, embeddings, sparse):
                 h.rerank_score = float(i)
             return list(reversed(hits))[:top_k]
 
-    base = HybridRetriever(store, embeddings, sparse)
+    base = HybridRetriever(store, embeddings)
     plain = await base.search(["bracket order"], top_k=2)
-    reranked = await HybridRetriever(store, embeddings, sparse, reranker=Reverse()).search(
+    reranked = await HybridRetriever(store, embeddings, reranker=Reverse()).search(
         ["bracket order"], top_k=2
     )
     assert [h.chunk.chunk_id for h in reranked] == [h.chunk.chunk_id for h in reversed(plain)]

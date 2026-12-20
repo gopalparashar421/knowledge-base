@@ -21,7 +21,7 @@ from knowledge_base_mcp_server.ingestion.enrichment import Enricher
 from knowledge_base_mcp_server.ingestion.loaders import load_source
 from knowledge_base_mcp_server.ingestion.tags import tags_search_text
 from knowledge_base_mcp_server.models import Chunk, DocumentStatus, LoadedDocument
-from knowledge_base_mcp_server.storage.qdrant_store import QdrantStore, SparseEncoder
+from knowledge_base_mcp_server.storage.lancedb_store import LanceDBStore
 from knowledge_base_mcp_server.storage.registry import Registry
 
 log = logging.getLogger(__name__)
@@ -74,9 +74,8 @@ class IngestionPipeline:
     def __init__(
         self,
         registry: Registry,
-        store: QdrantStore,
+        store: LanceDBStore,
         embeddings: Embeddings,
-        sparse: SparseEncoder,
         enricher: Enricher,
         chunker: StructureChunker,
         embedding_model: str,
@@ -87,7 +86,6 @@ class IngestionPipeline:
         self.registry = registry
         self.store = store
         self.embeddings = embeddings
-        self.sparse = sparse
         self.enricher = enricher
         self.chunker = chunker
         self.embedding_model = embedding_model
@@ -232,16 +230,15 @@ class IngestionPipeline:
         for chunk in chunks:
             chunk.embedding_model = self.embedding_model
 
-        await self.store.delete_doc(doc_id)
+        dense = []
         if chunks:
             dense = await self.embeddings.aembed_documents([c.embed_text for c in chunks])
-            sparse_text = await asyncio.to_thread(
-                self.sparse.encode_documents, [f"{c.title}\n{c.embed_text}" for c in chunks]
-            )
-            sparse_tags = await asyncio.to_thread(
-                self.sparse.encode_documents, [tags_search_text(c.tags, aliases) for c in chunks]
-            )
-            await self.store.upsert(chunks, dense, sparse_text, sparse_tags)
+        await self.store.replace_doc(
+            doc_id,
+            chunks,
+            dense,
+            [tags_search_text(c.tags, aliases) for c in chunks],
+        )
 
         self.registry.replace_chunk_hashes(
             doc_id,

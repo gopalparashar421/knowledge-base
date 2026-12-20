@@ -13,7 +13,7 @@ from neo4j import AsyncGraphDatabase
 
 from knowledge_base_mcp_server.ingestion.tags import canonicalize
 from knowledge_base_mcp_server.models import Chunk
-from knowledge_base_mcp_server.storage.qdrant_store import QdrantStore
+from knowledge_base_mcp_server.storage.lancedb_store import LanceDBStore
 
 log = logging.getLogger(__name__)
 
@@ -168,8 +168,8 @@ class Neo4jGraphStore:
             result = await s.run(_RELATED, names=names, limit=limit)
             return [{"concept": r["name"], "weight": r["weight"]} async for r in result]
 
-    async def rebuild(self, store: QdrantStore) -> dict[str, int]:
-        """Recreate the whole graph from Qdrant payloads."""
+    async def rebuild(self, store: LanceDBStore) -> dict[str, int]:
+        """Recreate the whole graph from indexed chunks."""
         by_doc: dict[str, list[Chunk]] = defaultdict(list)
         names: dict[str, str] = {}
         async for chunk in store.scroll():

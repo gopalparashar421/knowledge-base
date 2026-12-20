@@ -1,5 +1,5 @@
 from knowledge_base_mcp_server.models import DocumentStatus
-from knowledge_base_mcp_server.storage.qdrant_store import BM25_TAGS, BM25_TEXT, build_filter
+from knowledge_base_mcp_server.storage.lancedb_store import BM25_TAGS, BM25_TEXT, build_filter
 
 PARA = (
     "The Delta Exchange REST API authenticates requests with an api-key header and an HMAC "
@@ -21,7 +21,7 @@ def _write_docs(tmp_path):
     return a, b
 
 
-async def test_ingest_search_idempotent_delete(tmp_path, pipeline, store, sparse, registry):
+async def test_ingest_search_idempotent_delete(tmp_path, pipeline, store, registry):
     a, b = _write_docs(tmp_path)
 
     first = await pipeline.ingest(str(a), ["delta-exchange-api"], ["trading"])
@@ -38,8 +38,8 @@ async def test_ingest_search_idempotent_delete(tmp_path, pipeline, store, sparse
 
     hits = await store.hybrid(
         dense=None,
-        sparse_text=sparse.encode_query("bracket order stop loss"),
-        sparse_tags=None,
+        text_query="bracket order stop loss",
+        tags_query=None,
         query_filter=build_filter(domains=["delta-exchange-api"]),
         branches=(BM25_TEXT, BM25_TAGS),
     )

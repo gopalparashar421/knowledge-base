@@ -66,11 +66,11 @@ flowchart LR
     server --> queryTools[Search and ask tools]
     ingestTools --> jobs[Background job runner]
     jobs --> ingestion[Ingestion pipeline]
-    ingestion --> qdrant[(Qdrant)]
+    ingestion --> lancedb[(LanceDB)]
     ingestion --> registry[(SQLite registry)]
     ingestion -.->|phase 2| neo4j[(Neo4j)]
     queryTools --> retrieval[LangGraph retrieval graph]
-    retrieval --> qdrant
+    retrieval --> lancedb
     retrieval -.->|phase 2| neo4j
     ingestion --> ollama[Ollama]
     retrieval --> ollama
@@ -78,7 +78,8 @@ flowchart LR
 
 - **FastMCP server**: tool surface for ingestion, search, answering, and administration.
 - **Ingestion pipeline**: load, clean, parse structure, chunk, enrich, deduplicate, embed, upsert.
-- **Qdrant**: stores chunks with three named vectors and all metadata as payload.
+- **LanceDB**: stores dense vectors, chunk metadata, and full-text search fields in the local
+  `lancedb/` directory. A cross-process lock serializes writes from multiple MCP instances.
 - **SQLite registry**: documents, ingestion jobs, and the tag vocabulary. Makes ingestion idempotent.
 - **Ollama**: chat model (enrichment, query analysis, grading, generation) and embedding model.
 - **Cross-encoder reranker**: runs in-process with `sentence-transformers`, since Ollama does not serve cross-encoders.
@@ -98,8 +99,8 @@ flowchart LR
     ast --> chunk[Structure-aware chunker]
     chunk --> enrich["Ollama enrichment: tags, entities, summary"]
     enrich --> dedup[Dedup by hash and MinHash]
-    dedup --> embed["Dense via Ollama, sparse BM25 via fastembed"]
-    embed --> qdrant[(Qdrant)]
+    dedup --> embed["Dense via Ollama"]
+    embed --> lancedb[(LanceDB)]
     enrich -.->|phase 2| neo[(Neo4j)]
 ```
 
@@ -231,21 +232,27 @@ class Chunk(BaseModel):
     ingested_at: datetime; source_modified_at: datetime | None
 ```
 
-Chunk and document IDs are deterministic UUIDs, so re-ingesting a source produces the same IDs and Qdrant upserts overwrite rather than duplicate.
+Chunk and document IDs are deterministic UUIDs, so re-ingesting a source produces the same IDs and
+LanceDB merge-upserts overwrite rather than duplicate.
 
 ## 6. Storage
 
-### 6.1 Qdrant collection `kb_chunks`
+### 6.1 LanceDB table `kb_chunks`
 
-Named vectors:
+The table stores each chunk's serialized payload, metadata columns for filtering, two indexed text
+fields, and a fixed-size dense vector:
 
-- `dense`: Ollama embeddings of `embed_text` (default `bge-m3`, 1024 dimensions; `nomic-embed-text` also works). Cosine distance.
-- `bm25_text`: sparse vector of `title + embed_text` from fastembed `Qdrant/bm25`, with Qdrant's IDF modifier so IDF is computed server-side over the live corpus.
-- `bm25_tags`: sparse vector of the tags (each tag repeated once per word so multi-word tags match partially), also with the IDF modifier. Kept separate so tag matches can be weighted independently.
+- `vector`: Ollama embeddings of `embed_text` (default `bge-m3`, 1024 dimensions; `nomic-embed-text` also works). Cosine distance.
+- `fts_text`: title and chunk text, ranked with LanceDB's BM25 full-text search.
+- `fts_tags`: normalized tags and aliases, ranked independently with BM25.
 
-Payload indexes: `doc_id`, `domains`, `tags`, `type`, `document_format` (keyword).
+`doc_id`, `domains`, `type`, and `document_format` are retained as metadata columns. Dense and text
+search branches are fused with reciprocal-rank fusion, with optional metadata filters and result
+limits.
 
-Hybrid query: a single Query API call with three `prefetch` branches (dense, BM25 text, BM25 tags), each limited to `candidate_k` (default 40), fused with RRF, filtered by payload conditions.
+`KB_LANCEDB_PATH` can override the default `KB_DATA_DIR/lancedb` location. LanceDB supports
+concurrent readers; a `filelock` lock in the database directory serializes table creation, upserts,
+document replacement, and deletion across processes.
 
 ### 6.2 SQLite registry
 
@@ -254,13 +261,15 @@ Hybrid query: a single Query API call with three `prefetch` branches (dense, BM2
 - `enrichment_cache`: `content_hash` to enrichment JSON.
 - `tags`: canonical tag, domain, count. `tag_aliases`: alias to canonical.
 
-Re-ingesting an unchanged source (same `content_hash`) is a no-op. A changed source deletes its old chunks from Qdrant and upserts the new set.
+Re-ingesting an unchanged source (same `content_hash`) is a no-op. A changed source merge-upserts
+its replacement chunks and removes stale chunk IDs while holding the cross-process write lock.
 
 ### 6.3 Tag normalization
 
 1. Lowercase, strip punctuation, collapse whitespace, simple singularization (`networks` to `network`).
 2. Alias lookup: a user-managed alias table maps abbreviations and synonyms to canonical forms (for example `sgd` to `stochastic gradient descent`). It starts empty; add entries with the `add_tag_alias` tool.
-3. Both the canonical tag and its known aliases are written into the `bm25_tags` text, so a query using either form matches.
+3. Both the canonical tag and its known aliases are written into the `fts_tags` field at ingestion,
+   so a query using either form matches.
 
 ### 6.4 Neo4j (Phase 2)
 
@@ -270,7 +279,8 @@ Re-ingesting an unchanged source (same `content_hash`) is a no-op. A changed sou
 (:Concept)-[:ALIAS_OF]->(:Concept)
 ```
 
-`RELATED_TO` weights are co-occurrence counts. The graph is populated from chunk `tags` and `entities`, and can be rebuilt at any time from Qdrant payloads without calling the LLM again.
+`RELATED_TO` weights are co-occurrence counts. The graph is populated from chunk `tags` and `entities`, and can be rebuilt at any time from
+LanceDB payloads without calling the LLM again.
 
 ## 7. Retrieval graph (LangGraph)
 
@@ -298,7 +308,7 @@ flowchart TD
 Nodes:
 
 1. **analyze_query**: structured output with `intent` (`lookup`, `conceptual`, `multi_hop`), inferred `domains` (only from the optional `KB_DOMAINS` list; none are inferred when it is empty), candidate `tags`, and up to 3 `rewrites`. Explicit domain filters from the caller override inferred ones.
-2. **search**: hybrid Qdrant query per query variant (original plus rewrites for `conceptual`). For `multi_hop`, Phase 2 adds concepts related to the query tags, which are appended to the tag query.
+2. **search**: hybrid LanceDB query per query variant (original plus rewrites for `conceptual`). For `multi_hop`, Phase 2 adds concepts related to the query tags, which are appended to the tag query.
 3. **fuse**: RRF across variants (`score = sum 1 / (60 + rank)`), deduplicated by `chunk_id`.
 4. **rerank**: cross-encoder `BAAI/bge-reranker-v2-m3` over `(query, embed_text)`, keeping `top_k`. Fallback when `sentence-transformers` is not installed: keep fused order.
 5. **grade**: the LLM labels each of the top chunks relevant or not. If fewer than `min_relevant` (default 2) are relevant and retries remain (max 2), **rewrite** the query and search again.
@@ -347,7 +357,7 @@ Ingestion is long-running, so `ingest` returns immediately and work happens in a
 | Embeddings | `bge-m3` | Multilingual, 1024 dimensions, 8k context |
 | Reranker | `BAAI/bge-reranker-v2-m3` | Local via `sentence-transformers` (optional extra) |
 | Vision captions | `qwen2.5vl:7b` | Off by default |
-| Sparse | `Qdrant/bm25` via fastembed | No model download beyond stopword lists |
+| Lexical search | LanceDB full-text search | BM25 indexes over chunk text and tags |
 
 Changing the embedding model requires re-indexing; the model name is stored on every chunk.
 
@@ -367,9 +377,9 @@ Changing the embedding model requires re-indexing; the model name is stored on e
 ## 11. Phases
 
 1. Design document (this file).
-2. Scaffold: dependencies, configuration, Docker Compose with Qdrant, Dockerfile on `uv`.
+2. Scaffold: dependencies, configuration, Docker Compose with embedded LanceDB, Dockerfile on `uv`.
 3. Ingestion: loaders, cleaning, chunking, enrichment, deduplication, tag registry.
-4. Storage: Qdrant collection and SQLite registry.
+4. Storage: LanceDB table and SQLite registry.
 5. Retrieval: LangGraph graph.
 6. MCP server.
 7. Evaluation harness.
@@ -377,7 +387,7 @@ Changing the embedding model requires re-indexing; the model name is stored on e
 
 ## 12. Risks
 
-- **Python 3.14 wheels**: pymupdf, onnxruntime (fastembed), and torch (Docling, reranker) may lag new Python releases. Heavy, optional components live in extras so the core installs regardless.
+- **Python 3.14 wheels**: pymupdf and torch (Docling, reranker) may lag new Python releases. Heavy, optional components live in extras so the core installs regardless.
 - **Local model quality**: small models can produce invalid structured output. Every LLM step has a deterministic fallback (YAKE tags, fused order without grading, answer without groundedness check) and the trace reports which fallbacks fired.
 - **YouTube transcript availability**: some videos have no transcript or block automated access. The job records the failure per source; audio transcription is a future option.
 - **Embedding model changes** require a full re-index; the collection records the model and dimension and refuses mismatched writes.

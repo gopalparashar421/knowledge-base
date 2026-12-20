@@ -26,7 +26,7 @@ from knowledge_base_mcp_server.eval.metrics import (
 )
 from knowledge_base_mcp_server.ingestion.enrichment import yake_keywords
 from knowledge_base_mcp_server.services import Services, build_services
-from knowledge_base_mcp_server.storage.qdrant_store import ALL_BRANCHES, BM25_TEXT, DENSE
+from knowledge_base_mcp_server.storage.lancedb_store import ALL_BRANCHES, BM25_TEXT, DENSE
 
 log = logging.getLogger(__name__)
 

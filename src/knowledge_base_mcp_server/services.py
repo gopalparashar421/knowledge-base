@@ -2,8 +2,6 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
-from qdrant_client import AsyncQdrantClient
-
 from knowledge_base_mcp_server import llm as llm_factory
 from knowledge_base_mcp_server.config import Settings
 from knowledge_base_mcp_server.ingestion.chunking import StructureChunker
@@ -13,7 +11,7 @@ from knowledge_base_mcp_server.jobs import JobRunner
 from knowledge_base_mcp_server.retrieval.graph import RetrievalAgent
 from knowledge_base_mcp_server.retrieval.rerank import build_reranker
 from knowledge_base_mcp_server.retrieval.retriever import HybridRetriever
-from knowledge_base_mcp_server.storage.qdrant_store import QdrantStore, SparseEncoder
+from knowledge_base_mcp_server.storage.lancedb_store import LanceDBStore
 from knowledge_base_mcp_server.storage.registry import Registry
 
 log = logging.getLogger(__name__)
@@ -23,8 +21,7 @@ log = logging.getLogger(__name__)
 class Services:
     settings: Settings
     registry: Registry
-    qdrant: AsyncQdrantClient
-    store: QdrantStore
+    store: LanceDBStore
     pipeline: IngestionPipeline
     retriever: HybridRetriever
     agent: RetrievalAgent
@@ -35,16 +32,8 @@ class Services:
         await self.jobs.shutdown()
         if self.graph is not None:
             await self.graph.close()
-        await self.qdrant.close()
+        await self.store.close()
         self.registry.close()
-
-
-def build_qdrant_client(settings: Settings) -> AsyncQdrantClient:
-    """Remote/cloud Qdrant when KB_QDRANT_URL is set, otherwise an embedded on-disk store."""
-    if settings.qdrant_url:
-        return AsyncQdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key)
-    settings.qdrant_path.mkdir(parents=True, exist_ok=True)
-    return AsyncQdrantClient(path=str(settings.qdrant_path))
 
 
 async def build_services(settings: Settings) -> Services:
@@ -52,14 +41,12 @@ async def build_services(settings: Settings) -> Services:
     registry = Registry(settings.registry_path)
     registry.fail_interrupted_jobs()
 
-    qdrant = build_qdrant_client(settings)
-    store = QdrantStore(qdrant, settings.collection, settings.embedding_dim)
-    await store.ensure_collection()
+    store = await LanceDBStore.open(
+        settings.vector_store_path, settings.table_name, settings.embedding_dim
+    )
 
     chat = llm_factory.chat_model(settings)
     embeddings = llm_factory.embeddings(settings)
-    sparse = SparseEncoder(settings.sparse_model)
-
     graph = None
     if settings.graph_enabled:
         from knowledge_base_mcp_server.storage.graph_store import Neo4jGraphStore
@@ -93,7 +80,6 @@ async def build_services(settings: Settings) -> Services:
         registry=registry,
         store=store,
         embeddings=embeddings,
-        sparse=sparse,
         enricher=enricher,
         chunker=chunker,
         embedding_model=settings.embedding_model,
@@ -104,7 +90,6 @@ async def build_services(settings: Settings) -> Services:
     retriever = HybridRetriever(
         store,
         embeddings,
-        sparse,
         reranker=build_reranker(settings.rerank_enabled, settings.reranker_model, chat),
         aliases=registry.aliases,
         candidate_k=settings.candidate_k,
@@ -120,7 +105,6 @@ async def build_services(settings: Settings) -> Services:
     return Services(
         settings=settings,
         registry=registry,
-        qdrant=qdrant,
         store=store,
         pipeline=pipeline,
         retriever=retriever,

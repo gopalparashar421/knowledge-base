@@ -48,9 +48,7 @@ def test_example_golden_file_parses():
     assert {i.type for i in items} == {"lookup", "conceptual", "multi_hop"}
 
 
-async def test_ablation_runs_on_indexed_docs(
-    tmp_path, registry, store, embeddings, sparse, pipeline
-):
+async def test_ablation_runs_on_indexed_docs(tmp_path, registry, store, embeddings, pipeline):
     md = tmp_path / "opt.md"
     md.write_text(
         "# Optimization\n\n## Momentum\n\n"
@@ -63,11 +61,10 @@ async def test_ablation_runs_on_indexed_docs(
         encoding="utf-8",
     )
     await pipeline.ingest(str(md), ["optimization"])
-    retriever = HybridRetriever(store, embeddings, sparse, aliases=registry.aliases)
+    retriever = HybridRetriever(store, embeddings, aliases=registry.aliases)
     services = Services(
         settings=Settings(),
         registry=registry,
-        qdrant=store.client,
         store=store,
         pipeline=pipeline,
         retriever=retriever,
