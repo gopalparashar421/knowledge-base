@@ -183,3 +183,4 @@ cython_debug/
 # Knowledge base runtime data
 data/
 inbox/
+/ingest
