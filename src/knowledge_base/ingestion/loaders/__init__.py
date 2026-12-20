@@ -1,6 +1,9 @@
 from pathlib import Path
 
-from knowledge_base.ingestion.loaders.markitdown_loader import SUPPORTED_SUFFIXES, load_with_markitdown
+from knowledge_base.ingestion.loaders.markitdown_loader import (
+    SUPPORTED_SUFFIXES,
+    load_with_markitdown,
+)
 from knowledge_base.ingestion.loaders.pdf_loader import load_pdf
 from knowledge_base.ingestion.loaders.youtube_loader import is_youtube_url, load_youtube
 from knowledge_base.models import LoadedDocument

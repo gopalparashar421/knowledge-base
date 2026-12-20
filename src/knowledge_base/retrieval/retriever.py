@@ -7,7 +7,12 @@ from langchain_core.embeddings import Embeddings
 from knowledge_base.ingestion.tags import canonicalize, tags_search_text
 from knowledge_base.models import Chunk, SearchHit
 from knowledge_base.retrieval.rerank import Reranker
-from knowledge_base.storage.qdrant_store import ALL_BRANCHES, QdrantStore, SparseEncoder, build_filter
+from knowledge_base.storage.qdrant_store import (
+    ALL_BRANCHES,
+    QdrantStore,
+    SparseEncoder,
+    build_filter,
+)
 
 log = logging.getLogger(__name__)
 
