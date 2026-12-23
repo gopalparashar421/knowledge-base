@@ -1,6 +1,6 @@
 [project]
 name = "knowledge-base-mcp-server"
-version = "0.3.2"
+version = "0.3.3"
 description = "Local-first knowledge base MCP server: structure-aware ingestion and hybrid retrieval with Ollama, LanceDB and LangGraph"
 readme = "README.md"
 authors = [
