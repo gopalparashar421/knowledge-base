@@ -369,7 +369,7 @@ Changing the embedding model requires re-indexing; the model name is stored on e
 
 ## 12. Risks
 
-- **Python 3.14 wheels**: pymupdf and torch (Docling, reranker) may lag new Python releases. Docling remains optional; `sentence-transformers` is a default dependency for reranking.
+- **Python wheels**: pymupdf and torch (Docling, reranker) may lag new Python releases. Docling remains optional; `sentence-transformers` is a default dependency for reranking.
 - **Local model quality**: small models can produce invalid structured output. Every LLM step has a deterministic fallback (YAKE tags, fused order without grading, answer without groundedness check) and the trace reports which fallbacks fired.
 - **YouTube transcript availability**: some videos have no transcript or block automated access. The job records the failure per source; audio transcription is a future option.
 - **Embedding model changes** require a full re-index; the collection records the model and dimension and refuses mismatched writes.

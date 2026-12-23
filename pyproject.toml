@@ -1,12 +1,12 @@
 [project]
 name = "knowledge-base-mcp-server"
-version = "0.3.1"
+version = "0.3.2"
 description = "Local-first knowledge base MCP server: structure-aware ingestion and hybrid retrieval with Ollama, LanceDB and LangGraph"
 readme = "README.md"
 authors = [
     { name = "Gopal Parashar", email = "gopal.parashar421@gmail.com" }
 ]
-requires-python = ">=3.14"
+requires-python = ">=3.13"
 dependencies = [
     "beautifulsoup4>=4.15.0",
     "datasketch>=2.0.0",

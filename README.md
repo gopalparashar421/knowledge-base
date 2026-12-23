@@ -59,6 +59,8 @@ Then connect with `{"url": "http://localhost:8000/mcp"}`. Put sources to ingest 
 
 ## Development
 
+Use uv 0.14.0 or newer to build and publish distributions.
+
 ```powershell
 uv sync                  # add --extra docling or --extra eval as needed
 copy .env.example .env   # then adjust
