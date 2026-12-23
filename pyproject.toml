@@ -1,6 +1,6 @@
 [project]
 name = "knowledge-base-mcp-server"
-version = "0.3.3"
+version = "0.3.4"
 description = "Local-first knowledge base MCP server: structure-aware ingestion and hybrid retrieval with Ollama, LanceDB and LangGraph"
 readme = "README.md"
 authors = [
@@ -27,6 +27,7 @@ dependencies = [
     "pyarrow>=20.0.0",
     "yake>=0.7.3",
     "youtube-transcript-api>=1.2.6",
+    "prefab>=1.6.0",
 ]
 
 [project.scripts]
